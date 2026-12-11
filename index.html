@@ -1,0 +1,119 @@
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Nexo · Operaciones</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#192c43,transparent 65%),#09121f;color:#f6f9ff;font:15px Arial,sans-serif;min-height:100vh;color-scheme:dark}header,main{max-width:1160px;margin:auto;padding:0 24px}.row,header,nav{display:flex;align-items:center;gap:12px;justify-content:space-between}header{height:82px;border-bottom:1px solid #304056}strong{font-size:22px;letter-spacing:4px}button,input,select,a{font:inherit;border:1px solid #364961;color:white;background:#19293c;padding:12px 15px;border-radius:11px;cursor:pointer;text-decoration:none}button:hover,a:hover{background:#304765}nav button{background:none;border:none;color:#a9bcd1}nav .on,.blue{color:#8bccff;background:#213e60}.primary{background:linear-gradient(115deg,#598fff,#2566de);font-weight:bold;border-color:#699eff;box-shadow:0 6px 22px #196afa30}.primary:hover{background:#317afa}h1{font-size:31px;letter-spacing:-1px;margin:6px 0}h2{font-size:19px;margin:0}small,p,label{color:#afc2d7;line-height:1.55}small{display:block;font-size:13px}main{padding-bottom:90px}.intro{margin:32px 0 22px}.stats,.grid{display:grid;gap:16px;grid-template-columns:repeat(3,1fr)}section,.stats button,dialog{border:1px solid #30445b;border-radius:19px;background:linear-gradient(120deg,#1b2d43,#111f31);overflow:hidden}.stats button{text-align:left;padding:20px;position:relative}.stats button:hover{border-color:#71acff}.stats b{display:block;font-size:34px;margin-top:8px}.stats svg,.tile{padding:10px;border-radius:14px;background:#78baff18;color:#85c6ff;width:46px;height:46px}.stats svg{position:absolute;right:20px;top:26px}.grid{grid-template-columns:1.13fr 1fr;margin-top:20px;align-items:start}.pad{padding:21px}.item{display:flex;align-items:center;gap:12px;text-align:left;width:100%;background:transparent;border:none;border-top:1px solid #304157;border-radius:0;padding:17px 20px}.item span{flex:1;min-width:0}.item b,.item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0}.tile{flex:none;display:grid;place-items:center}.tag{font-size:12px;padding:6px 9px;border-radius:8px;background:#efb75b18;color:#ffcf80;white-space:nowrap}.s1{color:#88c7ff;background:#4289ff24}.s2{color:#6ee8c1;background:#38deac18}progress{width:100%;height:8px;accent-color:#69baff}dialog{width:min(440px,94vw);padding:22px;max-height:92dvh;overflow:auto;overflow-wrap:anywhere}dialog::backdrop{background:#030b18bb;backdrop-filter:blur(5px)}label{display:block;margin:12px 0;font-size:14px}input,label select,dialog a,dialog form button{width:100%;display:block;margin-top:5px;min-width:0}dialog a{text-align:center;margin:14px 0}.tools{margin:16px 0}.tools input{margin:0}svg{vertical-align:middle}.muted{font-size:12px;letter-spacing:1.6px;color:#89bfff;font-weight:bold}footer{text-align:center;padding:22px;color:#9aafc7;font-size:13px}
+@media(max-width:760px){header,main{padding:0 15px}header{height:66px}nav{position:fixed;bottom:0;left:0;right:0;background:#101e30;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:2;border-top:1px solid #314863;gap:0}nav button{font-size:14px;padding:12px 9px}main{padding-bottom:80px}.grid{grid-template-columns:1fr;gap:14px}.stats{gap:7px}.stats button{padding:12px;border-radius:15px}.stats svg{position:static;padding:6px;width:32px;height:32px;margin-bottom:6px}.stats b{font-size:26px;margin-top:3px}.stats small{font-size:12px}.intro{margin:22px 0 15px}h1{font-size:23px}.primary,select{font-size:14px;padding:12px 10px}.item,.pad{padding:15px}.item{gap:8px}.tag{font-size:11px}.tile{width:36px;height:38px;padding:6px}.muted{font-size:10px}strong{font-size:19px}}
+</style>
+<header><strong><svg width="38" height="36" viewBox="0 0 36 36"><path d="M3 29L13 7 23 29 33 7" stroke="#72baff" fill="none" stroke-width="6" stroke-linejoin="round"/></svg> NEXO</strong><nav id="nav"></nav><select id="role" aria-label="Vista de demostración" onchange="stopGPS();go(0)"><option>Administrador</option><option>Conductor</option><option>Cliente</option></select></header>
+<div style="position:sticky;top:0;background:#193956;text-align:center;z-index:4"><button id="stop" hidden onclick="stopGPS()">Detener GPS</button><span role="status" id="notice"></span></div><main id="app"></main><dialog id="box"></dialog>
+<script>
+const $=id=>document.getElementById(id),app=$('app'),box=$('box'),role=$('role'),states=['Pendiente','En ruta','Completado'],tabs=['Inicio','Pedidos','Rutas','Actividad'],esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),paths=['M3 7L12 2 21 7V17L12 22 3 17Z M3 7L12 12 21 7M12 12V22M8 5L17 10','M2 17V5H14V17H9M14 9H18L22 14V17H20M14 17H16M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0','M21 12A9 9 0 1 1 12 3M8 11L12 15 22 4','M12 21V3M5 10L12 3 19 10']
+function icon(i){return '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'}
+let page=0,filter='',q='',db={next:1047,log:[],orders:['Café Central','Estudio Norte','Casa Olivo','Grupo Atlas','Librería Sur','Casa Luna'].map((name,i)=>({id:1041+i,name,address:['Plaza Futura','Colonia Escalón','San Benito','Santa Elena','Centro Histórico','Metrocentro'][i]+', San Salvador',type:i%2?'Recogida':'Entrega',time:['09:00','10:15','11:30','13:00','14:15','16:30'][i],driver:'Diego Ruiz',car:'P 123-456',s:[2,2,1,0,0,0][i],demo:true}))}
+try{db=JSON.parse(localStorage.nexo1)||db}catch{}
+const admin=()=>role.selectedIndex===0,client=()=>role.selectedIndex===2,orders=()=>db.orders.slice().sort((a,b)=>a.time.localeCompare(b.time))
+function save(o,msg){db.log.unshift({id:o.id,msg,at:new Date().toLocaleString('es-SV')});try{localStorage.nexo1=JSON.stringify(db,(k,v)=>k==='gps'?undefined:v)}catch{alert('Sin almacenamiento. Los cambios solo durarán esta sesión.')}box.close();go(client()?0:page)}
+function go(n,f=''){page=n;filter=f;q='';render();scrollTo(0,0)}
+function item(o){return '<button class="item" onclick="detail('+o.id+')"><div class="tile '+(o.type=='Recogida'?'s2':'')+'">'+icon(o.type=='Entrega'?0:3)+'</div><span><b>'+esc(o.name)+'</b><small>'+esc(o.type)+' · '+esc(o.time)+' · NX-'+o.id+'</small><small>'+esc(o.address)+'</small></span><div class="tag s'+o.s+'">'+states[o.s]+'</div></button>'}
+function list(arr){return arr.map(item).join('')||'<p class="pad">No hay pedidos en esta vista.</p>'}
+function search(){let a=orders().filter(o=>(filter===''||o.s==filter)&&(client()?q.toUpperCase().replace(/^NX-/,'')==o.id:Object.values(o).join(' ').toLowerCase().includes(q.toLowerCase().replace(/^nx-/,''))));$('rows').innerHTML=client()&&!q?'':list(a)}
+function render(){
+$('nav').innerHTML=client()?'':tabs.map((t,i)=>'<button class="'+(i==page?'on':'')+'" onclick="go('+i+')">'+t+'</button>').join('')
+let all=orders(),left=all.filter(o=>o.s<2).sort((a,b)=>b.s-a.s),o=left[0],done=all.length-left.length
+app.innerHTML=toolsBar()+'<div class="row intro"><div><div class="muted">SAN SALVADOR · '+new Date().toLocaleDateString('es-SV',{day:'numeric',month:'short'}).toUpperCase()+'</div><h1>'+(client()?'Rastrear pedido':['Operaciones','Pedidos','Mi recorrido','Actividad'][page])+'</h1></div>'+(admin()?'<button class="primary" onclick="edit()">＋ Nuevo pedido</button>':'')+'</div>'
+if(client()&&online){app.innerHTML+='<section>'+list(orders())+'</section>'}else if(client()||page==1){app.innerHTML+='<div class="row tools"><input aria-label="Buscar" placeholder="'+(client()?'Código completo, ej. NX-1043':'Buscar pedido…')+'" oninput="q=this.value.trim();search()">'+(client()?'':'<select aria-label="Estado" onchange="filter=this.value;search()"><option value="">Todos</option>'+states.map((s,i)=>'<option value="'+i+'" '+(filter===String(i)?'selected':'')+'>'+s+'</option>').join('')+'</select>')+'</div><section id="rows"></section>';search()}
+else if(page==3)app.innerHTML+='<section>'+ (db.log.map(l=>'<div class="item"><span>NX-'+l.id+' · '+esc(l.msg)+'<small>'+l.at+'</small></span></div>').join('')||'<p class="pad">Aquí verás los cambios que hagas en tus pedidos.</p>')+'</section>'
+else if(page==2)app.innerHTML+='<section><div class="pad">Primero los pedidos en ruta, luego los pendientes por hora.</div>'+list(left)+'</section>'
+else app.innerHTML+='<div class="stats">'+['Pendientes','En ruta','Completados'].map((s,i)=>'<button onclick="go(1,\''+i+'\')">'+icon(i)+'<small>'+s+'</small><b>'+all.filter(x=>x.s==i).length+'</b></button>').join('')+'</div><div class="grid"><section><div class="row pad"><h2>Ruta activa</h2><small>'+done+' de '+all.length+' completados</small></div><progress value="'+done+'" max="'+(all.length||1)+'"></progress>'+(o?diagram()+'<div class="pad row"><div style="min-width:0;overflow-wrap:anywhere"><small>Próxima parada · '+esc(o.time)+'</small><b>'+esc(o.address)+'</b></div><button class="primary" onclick="detail('+o.id+')">Abrir</button></div>':'<p class="pad">Sin paradas pendientes</p>')+'</section><section><div class="row pad"><h2>Por completar</h2><button class="blue" onclick="go(1)">Ver todos ›</button></div>'+list(left.slice(0,4))+'</section></div>'
+app.innerHTML+=online?'<footer>Equipo privado · Sincronización en primer plano</footer>':'<footer>Vistas de prueba · Datos locales en este navegador<br>Los pedidos NX-1041 a NX-1046 son ejemplos.</footer>'}
+function diagram(){return `<svg viewBox="0 0 500 222" width="100%" style="display:block;background:#14253a" aria-label="Ilustración de ruta"><defs><pattern id="streets" width="82" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><path d="M0 0H82V56H0Z M26 0V56M26 29H82" fill="none" stroke="#263c54" stroke-width="3"/></pattern></defs><rect width="500" height="222" fill="url(#streets)"/><path d="M0 30Q180 200 310 120T520 112M144 250L280 -10M0 177L470 -30" stroke="#39516b" fill="none" stroke-width="7"/><path d="M61 165L138 131 158 159 255 116 232 69 308 35 337 94 420 58" stroke="#559eff" stroke-width="6" stroke-linejoin="round" fill="none"/><g fill="#428aff" stroke="white" stroke-width="4"><circle cx="61" cy="165" r="8"/><circle cx="158" cy="159" r="7"/><circle cx="308" cy="35" r="7"/><circle cx="420" cy="58" r="9"/></g><circle cx="255" cy="116" r="36" fill="#579aff44"/><circle cx="255" cy="116" r="22" fill="#2776ed" stroke="white" stroke-width="2"/><path d="M244 126L250 103 267 119 254 118Z" fill="white"/><text x="480" y="203" text-anchor="end" fill="#b2c9df" font-size="15">Recorrido ilustrativo</text></svg>`}
+function modal(t,h){box.innerHTML='<div class="row"><h2>'+t+'</h2><button aria-label="Cerrar" onclick="box.close()">✕</button></div>'+h;if(!box.open)box.showModal()}
+function find(id){return db.orders.find(x=>x.id===id)}
+function detail(id){let o=find(id);if(!o)return;modal('NX-'+id,'<div id="current" data-id="'+id+'"></div><p>'+esc(o.type)+' · '+esc(o.time)+' · '+states[o.s]+'</p><h2>'+esc(o.name)+'</h2><p>'+esc(o.address)+'</p>'+(client()?'':'<small>'+esc(o.driver)+' · '+esc(o.car)+'</small><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(o.address)+'">Navegar con Google Maps ↗</a>')+(o.note?'<p>Confirmación · '+esc(o.note)+'</p>':'')+(!client()&&o.s<2?'<form onsubmit="event.preventDefault();advance('+id+',this)">'+(o.s?'<label>Nombre o referencia de recepción<input required pattern=".*\\S.*" name="proof"></label>':'')+'<button class="primary">'+(o.s?'Confirmar '+o.type.toLowerCase():'Iniciar ruta')+'</button></form>':'')+(admin()?'<br><div class="row"><button onclick="edit('+id+')">Editar</button><button onclick="removeOrder('+id+')">Eliminar</button></div>':'')+(online&&admin()?'<details><summary style="padding:16px 0">Claves privadas del pedido</summary>'+copyField('Conductor',key.split('.')[0]+'.'+o.dk)+copyField('Cliente',key.split('.')[0]+'.'+o.ck)+'</details>':''));refreshGPS()}
+function advance(id,f){if(online)return sync('advance',id,f.proof?.value);if(tracking===id)stopGPS();let o=find(id);if(o.s===1)o.note=f.proof.value.trim();o.s++;save(o,states[o.s])}
+function removeOrder(id){if(confirm('¿Eliminar NX-'+id+'?')){if(online)return sync('delete',id);db.orders=db.orders.filter(x=>x.id!==id);save({id},'Eliminado')}}
+function edit(id){let o=find(id)||{};modal(id?'Editar pedido':'Nuevo pedido','<form onsubmit="event.preventDefault();submitOrder(this,'+id+')"><label>Servicio<select name="type"><option>Entrega</option><option '+(o.type=='Recogida'?'selected':'')+'>Recogida</option></select></label>'+Object.entries({name:'Cliente',address:'Dirección con municipio',time:'Hora prevista',driver:'Conductor',car:'Placa del vehículo'}).map(([k,v])=>'<label>'+v+'<input required maxlength="150" pattern=".*\\S.*" type="'+(k=='time'?'time':'text')+'" name="'+k+'" value="'+esc(o[k]||'')+'"></label>').join('')+'<button class="primary">Guardar pedido</button></form>')}
+function submitOrder(f,id){if(online)return sync('edit',id,Object.fromEntries(new FormData(f)));let o=find(id);if(!o){o={id:db.next++,s:0};db.orders.push(o)}Object.assign(o,Object.fromEntries(new FormData(f)));page=1;save(o,id?'Editado':'Creado');detail(o.id)}
+const hosted=false
+let endpoint=hosted?location.origin:localStorage.nexoServer||'',key=sessionStorage.nexoAccess||'',online=false,watch=null,tracking=null,lastFix=null,stream,scanTimer
+const local=db
+async function call(op,id,data){
+ let res=await fetch(endpoint+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,op,id,data,rev:db.rev}),signal:AbortSignal.timeout(12000)})
+ if(!res.headers.get('content-type')?.includes('json'))throw Error('Servidor todavía sin configurar')
+ let x=await res.json()
+ if(x.error)throw Error(x.error)
+ return x
+}
+function notify(t){$('notice').textContent=t;setTimeout(()=>{if($('notice').textContent===t)$('notice').textContent=''},6000)}
+function access(){
+ modal('Acceso al equipo','<p>El administrador crea el equipo y conserva su clave. En cada pedido puede copiar las claves individuales de conductor y cliente.</p>'+(hosted?'':'<label>Servidor HTTPS del equipo<input id="server" placeholder="https://…workers.dev" value="'+esc(endpoint)+'"></label>')+'<label>Clave privada de acceso<input type=password id="token" autocomplete=off></label><button class="primary" onclick="login(false)">Entrar</button> <button onclick="login(true)">Crear equipo</button><p id="err"></p><button onclick="box.close()">Seguir en práctica local</button>')
+}
+async function login(create){
+ try{
+ if(!hosted){let u=new URL($('server').value);if(u.protocol!='https:')throw Error('Usa HTTPS');endpoint=u.origin;localStorage.nexoServer=endpoint}
+ key=create?(await call('new')).key:$('token').value.trim()
+ let x=await call('read');stopGPS();online=true;sessionStorage.nexoAccess=key;db=x;role.selectedIndex=x.role;role.disabled=true;box.close();go(0);if(create)account()
+ }catch(e){if($('err'))$('err').textContent='No se pudo conectar. '+e.message}
+}
+function account(){modal('Mi acceso','<p>Guarda esta clave en privado antes de salir. La necesitarás para volver a entrar.</p>'+copyField('Mi clave',key)+'<br><button onclick="logout()">Cerrar sesión</button>')}
+function copyField(t,k){return '<label>'+t+'<input readonly onclick="this.select()" value="'+esc(k)+'"></label><button onclick="navigator.clipboard.writeText(this.previousElementSibling.querySelector(\'input\').value).then(()=>this.textContent=\'Copiada\').catch(()=>this.previousElementSibling.querySelector(\'input\').select())">Copiar</button>'}
+function logout(){stopGPS();sessionStorage.removeItem('nexoAccess');location.reload()}
+async function sync(op='read',id,data){
+ if(!online)return
+ let old=key
+ try{
+ let x=await call(op,id,data)
+ if(!online||key!==old||x.rev<db.rev)return
+ if($('conn'))$('conn').textContent='Conectado · '+new Date().toLocaleTimeString()
+ if(x.rev===db.rev&&op==='read'){refreshGPS();return}
+ let change=x.log[0],prev=db.log[0];let changed=JSON.stringify(change)!==JSON.stringify(prev)||x.orders.some(o=>find(o.id)?.s!==o.s)
+ db=x
+ if(tracking&&find(tracking)?.s!==1)stopGPS()
+ if(op==='read'||op==='gps'){
+ if(changed){notify(change?'NX-'+change.id+' · '+change.msg:'Estado actualizado');if(!box.open&&!$('rows'))render();if($('rows'))search();if($('current')&&find(+$('current').dataset.id))detail(+$('current').dataset.id)}
+ refreshGPS();return
+ }
+ box.close();go(op==='edit'?1:page);if(op==='edit')detail(x.last)
+ }catch(e){if($('conn'))$('conn').textContent='Sin actualizar · reintentando';if(e.message.includes('revocado')){sessionStorage.removeItem('nexoAccess');location.reload()}else if(op!=='read')alert(e.message)}
+}
+function refreshGPS(){
+ let el=$('current');if(!el)return
+ let o=find(+el.dataset.id);if(!o){el.innerHTML='';return}
+ let g=o.gps,live=g&&Date.now()-g.at<60000
+ el.innerHTML=(live?'<a target="_blank" rel="noopener" href="https://maps.google.com/?q='+g.lat+','+g.lon+'">Ver posición · '+new Date(g.at).toLocaleTimeString()+' ↗</a>':'<p>Sin posición reciente</p>')+(role.selectedIndex===1&&o.s===1?'<button onclick="toggleGPS('+o.id+')">'+(tracking===o.id?'Detener GPS':'Compartir GPS')+'</button>':'')
+}
+function stopGPS(){sent=0;
+ if(watch!==null)navigator.geolocation.clearWatch(watch)
+ if(tracking){if(online)fetch(endpoint+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,op:'gps',id:tracking,data:null}),keepalive:true}).catch(()=>{});let o=find(tracking);if(o)delete o.gps}
+ tracking=null;watch=null;lastFix=null;$('stop').hidden=true;refreshGPS()
+}
+function toggleGPS(id){
+ if(tracking===id)return stopGPS()
+ if(!navigator.geolocation)return alert('GPS no disponible')
+ if(!confirm(online?'El administrador y el cliente podrán consultar tu ubicación durante este pedido. Mantén la pantalla activa. ¿Compartir?':'Prueba de ubicación solo en este navegador. ¿Continuar?'))return
+ stopGPS();tracking=id;$('stop').hidden=false;refreshGPS()
+ watch=navigator.geolocation.watchPosition(p=>{
+ if(tracking!==id)return
+ lastFix={lat:p.coords.latitude,lon:p.coords.longitude,at:p.timestamp};sendGPS()
+ },()=>{stopGPS();alert('Revisa el permiso de ubicación y el GPS.')},{enableHighAccuracy:true,maximumAge:0,timeout:25000})
+}
+let sent=0
+function sendGPS(){if(!tracking||!lastFix||Date.now()-lastFix.at>30000||Date.now()-sent<4000)return;sent=Date.now();if(online)sync('gps',tracking,lastFix);else{find(tracking).gps=lastFix;refreshGPS()}}
+addEventListener('pagehide',stopGPS)
+function stopCam(){clearInterval(scanTimer);stream?.getTracks().forEach(t=>t.stop());stream=null}
+box.addEventListener('close',stopCam)
+async function scan(){
+ modal('Escanear pedido','<video id="cam" muted playsinline style="width:100%"></video><p id="hint">Apunta al código de barras o QR del pedido.</p><form onsubmit="event.preventDefault();lookup(this.code.value)"><input required name="code" placeholder="NX-1043"><button>Buscar código</button></form>')
+ try{
+ let detector=new BarcodeDetector(),video=$('cam')
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+ if(!box.open||!video.isConnected)return stopCam()
+ video.srcObject=stream;await video.play()
+ scanTimer=setInterval(async()=>{try{let [v]=await detector.detect(video);if(v&&video.isConnected)lookup(v.rawValue)}catch{}},450)
+ }catch{stopCam();if($('hint'))$('hint').textContent='Cámara o lector no disponible. Escribe el código.'}
+}
+function lookup(v){let o=find(Number(v.trim().toUpperCase().replace(/^NX-/,'')));if(!o){$('hint').textContent='Código sin coincidencia. Intenta de nuevo.';return}stopCam();detail(o.id)}
+function toolsBar(){return '<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="'+(online?'account()':'access()')+'">'+(online?'Mi acceso':'Conectar equipo')+'</button><small id="conn">'+(online?'Conectado · cada 5 s':'Práctica local')+'</small><button onclick="scan()">▥ Escanear</button></div>'}
+render()
+if(key&&endpoint){call('read').then(x=>{db=x;online=true;role.selectedIndex=x.role;role.disabled=true;go(0)}).catch(access)}else if(hosted)access()
+setInterval(()=>{sync();sendGPS();refreshGPS()},5000)
+</script></html>
