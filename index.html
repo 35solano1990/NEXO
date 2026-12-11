@@ -22,7 +22,7 @@ function pick(id){chosen=id;render();$('atlas').scrollIntoView({block:'center'})
 function modal(h){$('box').innerHTML='<div class="row"><b>NEXO</b><button onclick="$(\'box\').close()">Cerrar</button></div>'+h;if(!$('box').open)$('box').showModal()}
 function bar(n,m,color='#65e2be'){return '<div class="bar"><i style="background:'+color+';width:'+100*n/(m||1)+'%"></i></div>'}
 function selectRoute(i){if(db[i].retired)return modal("<h2>Ruta archivada</h2>"+esc(db[i].who)+" · "+cash(total(db[i].stops)));tab=0;stop();r=db[i];chosen=0;notice='';render();startLocation()}
-function render(){
+function render(){pauseGPS();replay=-1;
 let a=r.stops,i=current(),n=i<0?a.length:i,o=find(chosen||n+1)
 $('nav').innerHTML=(admin()?['Inicio','Rendimiento','Cobradores']:['Mi ruta','Mis estadísticas']).map((v,j)=>'<button class="'+(tab===j?'on':'')+'" onclick="tab='+j+';render()">'+v+'</button>').join('')+'<button onclick="chat()">Chat</button>'
 if(tab===2)return create()
@@ -33,7 +33,7 @@ $('app').innerHTML='<select class="full" aria-label="Ruta" onchange="selectRoute
 '<section><div class="row"><button class="face" aria-label="Perfil" onclick="profile()">'+(r.photo?'<img alt="Foto" src="'+r.photo+'">':esc(r.who.split(' ').map(x=>x[0]).join('').slice(0,2)))+'</button><div style="flex:1"><b>'+esc(r.who)+'</b><small>'+(r.mun||r.dept?esc(r.mun||r.dept)+' · ':'')+status(r)+' · '+n+'/'+a.length+' visitas</small></div><button onclick="profile()">Detalle</button></div>'+bar(n,a.length)+
 '<div class="row"><div><small>Cobrado</small><b class="ok">'+cash(total(a))+'</b></div><div><small>Por cobrar</small><b>'+cash(due(a))+'</b></div><div><small>Efectivo</small><b>'+cash(money(a))+'</b></div></div></section>'+
 (!admin()&&!r.retired&&!r.closed?'<section><small>'+(i<0?'REGRESO':'SIGUIENTE VISITA · '+(n+1))+'</small><h2>'+esc((a[n]||r.base).name)+'</h2>'+(i<0?'<button class="on" onclick="finish()">Confirmar regreso y entrega de '+cash(money(a))+'</button>':'<button class="on" onclick="payment()">Registrar visita · '+cash(a[n].due)+'</button>')+' <button onclick="toggle()">'+(watch===null?'Activar GPS':'Detener GPS')+'</button></section>':'')+
-'<section><div class="row"><b>'+esc(o.name)+'</b><small id="signal"></small></div><div id="atlas" data-id="'+o.id+'"></div><small>Usá dos dedos para ampliar y uno para mover · Líneas directas entre puntos · Último punto = base</small></section>'+
+'<section><div class="row"><b>'+esc(o.name)+'</b><small id="signal"></small></div><div id="atlas" data-id="'+o.id+'"></div><small>Usá dos dedos para ampliar y uno para mover · Azul punteado = orden de visitas · Verde = pista GPS aproximada · Naranja = aviso o última posición</small><div id="gpsPanel" aria-live="polite"></div></section>'+
 '<section><h2>Recorrido</h2>'+a.map((x,j)=>'<div class="line row"><button onclick="pick('+(j+1)+')">'+(j+1)+'. '+esc((x.district?x.district+' · ':'')+x.name)+'</button><small>'+(x.at?(x.paid?'Cobrado '+cash(x.paid):'Sin pago'):'Pendiente '+cash(x.due))+'</small></div>').join('')+'<button onclick="pick('+(a.length+1)+')">Regreso · '+esc(r.base.name)+'</button></section>'
 draw()
 }
@@ -61,8 +61,8 @@ modal('<h2>'+esc(w)+'</h2>'+(pic?'<div class="face"><img alt="Foto" src="'+pic+'
 }
 function removeStaff(i){
 if(!admin())return
-let w=team()[i];if(!w||!confirm('¿Eliminar a '+w+' del equipo? Se borrarán su ficha y foto. Sus rutas dejarán de estar activas. El nombre, las visitas y los cobros quedarán en Rendimiento.'))return
-let next=staff.filter(x=>x.who!==w),routes=db.map(x=>x.who===w?{...x,retired:true,photo:''}:x)
+let w=team()[i];if(!w||!confirm('¿Eliminar a '+w+' del equipo? Se borrarán su ficha, foto y pista GPS. Sus rutas dejarán de estar activas. El nombre, las visitas y los cobros quedarán en Rendimiento.'))return
+let next=staff.filter(x=>x.who!==w),routes=db.map(x=>x.who===w?{...x,retired:true,photo:'',trace:[],events:[]}:x)
 try{localStorage.nexoC4=JSON.stringify(routes);localStorage.nexoTeam1=JSON.stringify(next)}catch{return alert('Revisá el almacenamiento y recargá la página.')}
 staff=next;db=routes;stop();r=db.find(x=>!x.retired)||db[0];chosen=0;notice='';person='';$('box').close();tab=2;render()
 }
@@ -81,10 +81,43 @@ function addPoint(){$('points').insertAdjacentHTML('beforeend','<div class="line
 function renumber(){let a=$('points').children;Array.from(a).forEach((x,i)=>x.querySelector('h3').textContent='Lugar '+(i+1));$('addVisit').textContent='＋ Agregar lugar '+(a.length+1)}
 function point(v){let p=v.split(',');if(p.length!==2||!p.every(x=>x.trim())||!(Math.abs(p[0])<85&&Math.abs(p[1])<=180))throw Error('Revisá latitud y longitud');return p.map(Number)}
 function assign(f){try{let who=f.who.value.trim(),stops=Array.from($('points').children,x=>{let [n,p,m]=x.querySelectorAll('input');return {name:n.value,point:point(p.value),due:Math.round(m.value*100)}});if(!who||!stops.length)return alert('Falta nombre o visita');let obj={who,dept:$("dept").value,photo:staff.find(x=>x.who===who)?.photo||db.find(x=>x.who===who)?.photo||'',day:f.day.value,stops,base:{name:f.base.value,point:point(f.point.value)},chat:[]};db.unshift(obj);save();selectRoute(0)}catch(e){alert(e.message)}}
-function stop(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;gps=null}
+function stop(){session++;pauseGPS();replay=-1;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;gps=null}
 function startLocation(){if(!admin()&&!r.retired&&!r.closed&&watch===null)toggle()}
-function toggle(){if(watch!==null){stop();render();return}if(!navigator.geolocation)return
-watch=navigator.geolocation.watchPosition(p=>{if(watch!==null){gps={lat:p.coords.latitude,lon:p.coords.longitude,at:p.timestamp};draw()}},()=>{stop();render();notice='Sin GPS. Podés registrar visitas igualmente.';render()},{enableHighAccuracy:true,timeout:25000});render()}
+let replay=-1,player=null,session=0,sessionStart=0,failed=false
+const logGPS=()=>r.trace??=[],alertsGPS=()=>r.events??=[],clockGPS=t=>t?new Date(t).toLocaleString('es-SV',{timeZone:'America/El_Salvador',hour12:false}):'Sin datos'
+function persistGPS(){try{localStorage.nexoC4=JSON.stringify(db);failed=false}catch{failed=true}}
+function warningGPS(msg){let e=alertsGPS(),last=logGPS().at(-1);if(e.at(-1)?.msg===msg&&e.at(-1)?.last===last?.[2])return;e.push({msg,at:Date.now(),last:last?.[2],i:logGPS().length-1});persistGPS()}
+function checkGPS(){
+let t=logGPS().at(-1)?.[2]||0
+if(watch!==null&&Date.now()-Math.max(t,sessionStart)>=60000)warningGPS('Sin datos GPS por 60 segundos')
+}
+function receiveGPS(p){
+let a=logGPS(),b=a.at(-1),now=Date.now(),v=p.coords
+if(b&&p.timestamp<=b[3])return
+checkGPS()
+let cut=!b||b[2]<sessionStart||now-b[2]>30000||v.accuracy>100||b[4]>100
+let x=[v.latitude,v.longitude,now,p.timestamp,Math.round(v.accuracy||0),cut?1:0,current()]
+a.push(x);gps={lat:x[0],lon:x[1],at:x[3]}
+let destination=(r.stops[current()]||r.base).point
+let dist=y=>Math.hypot((y[0]-destination[0])*111200,(y[1]-destination[1])*108000)
+let ref=a.slice(-180).find(y=>y[2]>=now-120000&&y[2]<=now-60000&&y[6]===current()&&y[4]<=60)
+if(ref&&x[4]<=60&&dist(x)>dist(ref)+500&&!a.slice(a.indexOf(ref)+1).some(y=>y[5])&&!alertsGPS().some(e=>e.at>now-180000&&e.msg.startsWith('Posible')))warningGPS('Posible desvío · se alejó más de 500 m del siguiente punto')
+persistGPS();draw()
+}
+function pauseGPS(){clearInterval(player);player=null}
+function seekGPS(i){replay=i;let m=$('atlas');if(!m)return;m.view=null;delete m.dataset.sig;draw()}
+function playback(){if(player){pauseGPS();draw();return}if(replay<0||replay>=logGPS().length-1)seekGPS(0);player=setInterval(()=>{if(!$('atlas')||replay>=logGPS().length-2)pauseGPS();if(replay<logGPS().length-1)seekGPS(replay+1)},350);draw()}
+function eraseTrace(){if(watch!==null||!confirm('¿Borrar la pista y avisos de esta ruta de este navegador?'))return;pauseGPS();r.trace=[];r.events=[];gps=null;persistGPS();seekGPS(-1)}
+function gpsPanel(){
+let panel=$('gpsPanel');if(!panel)return
+let a=logGPS(),last=a.at(-1),v=a[replay]||last,tel=(staff.find(x=>x.who===r.who)?.phone||'').replace(/[^+0-9]/g,''),e=alertsGPS().at(-1)
+panel.innerHTML='<b>'+(failed?'No se pudo guardar · almacenamiento lleno':watch===null?'Grabación detenida':!last||last[2]<sessionStart?'Buscando señal GPS':Date.now()-last[2]>=60000?'Sin señal reciente':'● Grabando GPS')+'</b><small>Último dato recibido · '+clockGPS(last?.[2])+' · '+a.length+' posiciones</small>'+(e?'<p style="color:#ffd193">'+esc(e.msg)+' · Aviso '+clockGPS(e.at)+'<br>Último dato anterior · '+clockGPS(e.last)+'</p>':'')+(admin()&&tel?'<a style="color:#90d6ff" href="tel:'+tel+'">Llamar a '+esc(r.who)+'</a>':'')+(v?'<small>'+clockGPS(v[3])+' · '+v[0].toFixed(5)+', '+v[1].toFixed(5)+' · ±'+v[4]+' m</small><input type="range" aria-label="Posición de la grabación" min="0" max="'+(a.length-1)+'" value="'+(replay<0?a.length-1:replay)+'" onchange="pauseGPS();seekGPS(+this.value)"><button onclick="playback()">'+(player?'Pausar':'Reproducir pista')+'</button> <button onclick="pauseGPS();seekGPS(-1)">Última posición</button>':'')+(admin()&&watch===null&&a.length?'<button onclick="eraseTrace()">Borrar pista</button>':'')+(alertsGPS().length?'<button onclick="eventList()">Ver avisos</button>':'')
+}
+function eventList(){pauseGPS();modal('<h2>Avisos GPS</h2>'+alertsGPS().slice().reverse().map(e=>'<p>'+esc(e.msg)+' · '+clockGPS(e.at)+'<small>Último dato anterior · '+clockGPS(e.last)+'</small>'+(e.i>=0?'<button onclick="document.getElementById(\'box\').close();seekGPS('+e.i+')">Ver punto</button>':'')+'</p>').join(''))}
+function toggle(){if(watch!==null){warningGPS('Ubicación desactivada en NEXO');stop();render();return}
+if(!navigator.geolocation||!confirm('¿Grabar la pista GPS de esta ruta en este navegador? Ambas vistas podrán reproducirla. Mantené NEXO visible. Podés detener la grabación.'))return
+let token=++session;sessionStart=Date.now()
+watch=navigator.geolocation.watchPosition(p=>{if(token===session&&watch!==null)receiveGPS(p)},e=>{if(token!==session)return;if(e.code===1){warningGPS('Permiso de ubicación denegado o retirado');stop();render()}else{checkGPS();draw()}},{enableHighAccuracy:true,maximumAge:0,timeout:25000});render()}
 addEventListener('pagehide',stop)
 function enableMap(el){
 let start,drag=false,blocked=0,mouse
@@ -115,18 +148,18 @@ el.ontouchcancel=()=>{start=null;drag=false;el.shift=null;el.firstElementChild.s
 el.addEventListener('click',e=>{if(Date.now()<blocked){e.preventDefault();e.stopPropagation()}},true)
 el.onwheel=e=>{e.preventDefault();let b=el.getBoundingClientRect();el.moveMap(e.deltaY<0?1:-1,e.clientX-b.left,e.clientY-b.top)}
 }
-function draw(){
+function draw(){checkGPS();gpsPanel();
 let el=$('atlas');if(!el)return
 let o=find(+el.dataset.id);if(!o)return
 let a=fleet(o),g=a.map(x=>x.gps).filter(x=>x&&Date.now()-x.at<60000).sort((x,y)=>y.at-x.at)[0],h=g&&[g.lat,g.lon],c=coords(o),w=el.clientWidth
 $('signal').textContent=(g?'GPS · '+new Date(g.at).toLocaleTimeString():'Sin GPS reciente')+(c?'':' · Falta ubicación del destino')
-if(el.shift)return;if(!el.moveMap)enableMap(el);let signature=[el.view,chosen,w,g?.at,o.id].join(':');if(el.dataset.sig===signature)return;el.dataset.sig=signature
+if(el.shift)return;if(!el.moveMap)enableMap(el);let signature=[replay,logGPS().length,el.view,chosen,w,g?.at,o.id].join(':');if(el.dataset.sig===signature)return;el.dataset.sig=signature
 if(!c&&!g){el.innerHTML='<p class="pad">Ubicación pendiente.</p>';return}
-let points=a.map(coords).filter(Boolean);if(h)points.push(h)
+let trace=logGPS(),track=replay<0?trace:trace.slice(0,replay+1),lastPoint=track.at(-1);let points=a.map(coords).filter(Boolean);if(h)points.push(h);if(lastPoint)points.push(lastPoint)
 let z=chosen&&c?15:16,project=([lat,lon])=>[(lon+180)/360*256*2**z,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*256*2**z]
 let center=c||h,xy=p=>project(p).map((v,i)=>Math.round(v-project(center)[i]+(i?145:w/2)))
 while(z>1&&(chosen?[c,h].filter(Boolean):points).some(p=>{let [x,y]=xy(p);return x<24||x>w-24||y<28||y>262}))z--
-if(el.view)[z,center]=el.view
+if(replay>=0&&lastPoint){center=lastPoint;z=16}else if(!chosen&&track.length){for(let p of track){while(z>1&&(Math.abs(xy(p)[0]-w/2)>w/2-22||Math.abs(xy(p)[1]-145)>120))z--}}if(el.view)[z,center]=el.view
 let [u,v]=project(center),out=''
 el.moveMap=(step,x=w/2,y=145,nx=x,ny=y)=>{
 let level=Math.max(1,Math.min(19,z+step)),k=2**(level-z),world=256*2**level
@@ -136,16 +169,18 @@ el.view=[level,[Math.min(85,Math.max(-85,lat)),Math.max(-180,Math.min(180,lon))]
 el.shift=null;delete el.dataset.sig;draw()
 }
 for(let i=Math.max(0,Math.floor((u-w/2)/256));i<=Math.min(2**z-1,Math.floor((u+w/2)/256));i++)for(let j=Math.max(0,Math.floor((v-145)/256));j<=Math.min(2**z-1,Math.floor((v+145)/256));j++)out+='<img alt="" style="position:absolute;width:256px;height:256px;left:'+Math.round(i*256-u+w/2)+'px;top:'+Math.round(j*256-v+145)+'px" src="https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png">'
-let path=chosen&&h&&c?[h,c]:a.map(coords).filter(Boolean)
-out+='<svg width="100%" height="290" style="position:absolute;inset:0"><polyline points="'+path.map(p=>xy(p).join(',')).join(' ')+'" fill="none" stroke="#1264bc" stroke-width="4" stroke-dasharray="7 5"/></svg>'
+let path=a.map(coords).filter(Boolean)
+out+='<svg width="100%" height="290" style="position:absolute;inset:0"><polyline points="'+path.map(p=>xy(p).join(',')).join(' ')+'" fill="none" stroke="#1264bc" stroke-width="4" stroke-dasharray="7 5"/><path d="'+track.map((v,i)=>(!i||v[5]?'M':'L')+xy(v).join(' ')).join(' ')+'" fill="none" stroke="#008754" stroke-width="5"/></svg>'
 function pin(p,label,color,action,title){let [x,y]=xy(p);out+='<button aria-label="'+esc(title)+'" style="position:absolute;left:'+x+'px;top:'+y+'px;transform:translate(-50%,-50%);padding:0;width:35px;height:35px;border-radius:50%;border:3px solid white;background:'+color+';box-shadow:0 2px 7px #1238" onclick="'+action+'">'+label+'</button>'}
 a.forEach((x,i)=>{if(coords(x))pin(coords(x),x.s===2?'✓':i+1,x.s===2?'#007760':x.id===o.id?'#b8430c':'#194574','pick('+x.id+')',x.name)})
-if(h)pin(h,'👤','#bdeaff','profile('+o.id+')','Conductor')
+if(lastPoint&&(!h||replay>=0))pin(lastPoint,'●','#c15308','eventList()','Posición registrada')
+if(h&&replay<0)pin(h,'👤','#bdeaff','profile('+o.id+')','Conductor')
 el.innerHTML='<div style="position:absolute;inset:0">'+out+'</div><div style="position:absolute;right:7px;top:7px;display:grid;gap:5px"><button aria-label="Acercar mapa" onclick="this.closest(\'#atlas\').moveMap(1)">＋</button><button aria-label="Alejar mapa" onclick="this.closest(\'#atlas\').moveMap(-1)">−</button></div><button style="position:absolute;left:6px;top:6px;padding:7px" onclick="pick(0)">Toda la ruta</button><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="position:absolute;bottom:0;right:0;background:white;color:#234;padding:3px;font-size:11px">© OpenStreetMap</a>'
 }
 addEventListener('resize',draw)
 render();startLocation();setInterval(draw,5000)
 </script></html>
+
 
 
 
