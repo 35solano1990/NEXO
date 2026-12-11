@@ -104,14 +104,34 @@ $('app').innerHTML='<section><div class="row"><h2>Cobradores</h2><button class="
 function registerPerson(f){let who=f.who.value.trim();if(!who||db.some(x=>x.retired&&x.who.toLowerCase()===who.toLowerCase())||team().some(w=>w.toLowerCase()===who.toLowerCase()))return alert('Ingresá un nombre distinto para identificar al cobrador.');let next=[{who,photo,dui:f.dui.value.trim(),license:f.license.value.trim(),phone:f.phone.value.trim(),plate:f.plate.value.trim().toUpperCase(),responsible:f.responsible.value.trim(),insurance:f.insurance.value==='Otro'?f.otherInsurance.value.trim():f.insurance.value},...staff];try{localStorage.nexoTeam1=JSON.stringify(next)}catch{return alert('No se pudo guardar. Revisá el espacio disponible.')}staff=next;create();scrollTo(0,0)}
 function routeForm(i){if(!team().length)return alert('Primero registrá un cobrador.')
 photo=''
-$('app').innerHTML='<section><button onclick="create()">‹ Cobradores</button><h2>Agregar ruta</h2><form id="plan" onsubmit="event.preventDefault();assign(this)"><label>Cobrador<select name="who" required><option value="">Elegí un cobrador</option>'+options(team())+'</select></label><label>Fecha de ruta<input type="date" name="day" required value="'+date()+'"></label><label>Departamento<select id="dept" required><option value="">Elegí departamento</option>'+options(Object.keys(geo))+'</select></label><div id="points"></div><button type="button" id="addVisit" onclick="addPoint()">＋ Añadir visita</button><label>Base de regreso<input name="base" required></label><label>Coordenadas de regreso<input name="point" placeholder="13.70, -89.22" required></label><button class="on full">Guardar y abrir en Inicio</button></form></section>'
+$('app').innerHTML='<section><button onclick="create()">‹ Cobradores</button><h2>Agregar ruta</h2><form id="plan" onsubmit="event.preventDefault();assign(this)"><label>Cobrador<select name="who" required><option value="">Elegí un cobrador</option>'+options(team())+'</select></label><label>Fecha de ruta<input type="date" name="day" required value="'+date()+'"></label><label>Departamento<select id="dept" required onchange="municipal()"><option value="">Elegí departamento</option>'+options(Object.keys(geo))+'</select></label><label>Municipio<select id="mun" required disabled onchange="districts()"><option value="">Elegí primero el departamento</option></select></label><div id="areas"></div><div id="points"></div><button type="button" id="addVisit" onclick="addPoint()">＋ Añadir visita</button><label>Base de regreso<input name="base" required></label><label>Coordenadas de regreso<input name="point" placeholder="13.70, -89.22" required></label><button class="on full">Guardar y abrir en Inicio</button></form></section>'
 $('plan').elements.who.value=team()[i]||"";addPoint();scrollTo(0,0)
 }
 function portrait(input){if(!input.files[0])return;let img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').drawImage(img,0,0,160,160);photo=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(input.files[0])}
-function addPoint(){$('points').insertAdjacentHTML('beforeend','<div class="line"><h3></h3><label>Zona o cliente<input required maxlength="90"></label><label>Latitud, longitud<input required placeholder="13.691, -89.239"></label><label>Cobro en USD<input type="number" min=".01" max="999999" step=".01" required></label><button type="button" onclick="if(this.parentNode.previousElementSibling)this.parentNode.previousElementSibling.before(this.parentNode);renumber()">↑ Subir</button> <button type="button" onclick="this.parentNode.remove();renumber()">Quitar</button></div>');renumber()}
+function municipal(){
+let d=$('dept').value,m=$('mun');m.disabled=!d
+m.innerHTML='<option value="">Elegí municipio</option>'+options(Object.keys(geo[d]||{}));districts()
+}
+function marked(){return Array.from($('areas').querySelectorAll('input:checked'),x=>x.value)}
+function districts(){
+let a=geo[$('dept').value]?.[$('mun').value]||[]
+$('areas').innerHTML=a.length?'<h3>Distritos por visitar</h3><small>Podés marcar varios para filtrar los lugares, o elegir el distrito en cada lugar.</small>'+a.slice().sort().map(x=>'<label style="display:flex;gap:10px;align-items:center;font-size:16px;padding:6px"><input style="width:21px;height:21px" type="checkbox" value="'+esc(x)+'" onchange="syncAreas()">'+esc(x)+'</label>').join(''):''
+syncAreas()
+}
+function syncAreas(){
+let a=marked(),all=geo[$('dept').value]?.[$('mun').value]||[]
+for(let m of $('points').querySelectorAll('select')){
+let v=m.value,choices=a.length?a:all
+m.innerHTML='<option value="">Elegí distrito</option>'+options(choices)
+m.disabled=!choices.length;m.required=!!a.length
+if(choices.includes(v))m.value=v
+else if(a.length===1)m.value=a[0]
+}
+}
+function addPoint(){$('points').insertAdjacentHTML('beforeend','<div class="line"><h3></h3><label>Distrito<select></select></label><label>Zona o cliente<input required maxlength="90"></label><label>Latitud, longitud<input required placeholder="13.691, -89.239"></label><label>Cobro en USD<input type="number" min=".01" max="999999" step=".01" required></label><button type="button" onclick="if(this.parentNode.previousElementSibling)this.parentNode.previousElementSibling.before(this.parentNode);renumber()">↑ Subir</button> <button type="button" onclick="this.parentNode.remove();renumber()">Quitar</button></div>');renumber();syncAreas()}
 function renumber(){let a=$('points').children;Array.from(a).forEach((x,i)=>x.querySelector('h3').textContent='Lugar '+(i+1));$('addVisit').textContent='＋ Agregar lugar '+(a.length+1)}
 function point(v){let p=v.split(',');if(p.length!==2||!p.every(x=>x.trim())||!(Math.abs(p[0])<85&&Math.abs(p[1])<=180))throw Error('Revisá latitud y longitud');return p.map(Number)}
-function assign(f){try{let who=f.who.value.trim(),stops=Array.from($('points').children,x=>{let [n,p,m]=x.querySelectorAll('input');return {name:n.value,point:point(p.value),due:Math.round(m.value*100)}});if(!who||!stops.length)return alert('Falta nombre o visita');let obj={who,dept:$("dept").value,photo:staff.find(x=>x.who===who)?.photo||db.find(x=>x.who===who)?.photo||'',day:f.day.value,stops,base:{name:f.base.value,point:point(f.point.value)},chat:[]};db.unshift(obj);save();selectRoute(0)}catch(e){alert(e.message)}}
+function assign(f){try{let who=f.who.value.trim(),stops=Array.from($('points').children,x=>{let [n,p,m]=x.querySelectorAll('input');return {district:x.querySelector("select").value,name:n.value,point:point(p.value),due:Math.round(m.value*100)}});if(!who||!stops.length)return alert('Falta nombre o visita');if(marked().some(d=>!stops.some(x=>x.district===d)))return alert("Asigná un lugar a cada distrito marcado.");let obj={who,dept:$("dept").value,mun:$("mun").value,areas:[...new Set(stops.map(x=>x.district).filter(Boolean))],photo:staff.find(x=>x.who===who)?.photo||db.find(x=>x.who===who)?.photo||'',day:f.day.value,stops,base:{name:f.base.value,point:point(f.point.value)},chat:[]};db.unshift(obj);save();selectRoute(0)}catch(e){alert(e.message)}}
 function stop(){clearRoad();session++;pauseGPS();replay=-1;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;gps=null}
 function startLocation(){if(!admin()&&!r.retired&&!r.closed&&watch===null)toggle()}
 let replay=-1,player=null,session=0,sessionStart=0,failed=false
@@ -212,6 +232,7 @@ el.innerHTML='<div style="position:absolute;inset:0">'+out+'</div><div style="po
 addEventListener('resize',draw)
 render();startLocation();setInterval(draw,5000)
 </script></html>
+
 
 
 
