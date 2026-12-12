@@ -1,11 +1,21 @@
-<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>NEXO · Cobranza</title>
+<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>NEXO · Cobranza · ATPI EL SALVADOR</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:850px;padding:15px;background:linear-gradient(145deg,#1b3149,#09121e 65%) fixed;color:#eff7ff;font:16px/1.45 system-ui;overflow-wrap:anywhere}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}strong{letter-spacing:4px;font-size:23px}small,label{display:block;color:#b3c9df;font-size:13px;margin:6px 0}button,input,select{font:inherit;color:inherit;background:#20364e;border:1px solid #39536d;border-radius:12px;padding:11px;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:600}input,label select{width:100%;margin:4px 0}nav{margin:16px 0}nav button{flex:auto}section,dialog{background:#112237;border:1px solid #30485f;border-radius:20px;padding:16px;margin:12px 0;color:inherit}dialog{width:min(94%,520px);margin:auto;max-height:90dvh}dialog::backdrop{background:#020a16bb}.on{background:#92d7ff;color:#07233a}.ok{color:#65e2be}h2,h3,p{margin:8px 0}h2{font-size:21px}.line{border-top:1px solid #304459;padding:12px 0}.bar{height:9px;background:#263c52;overflow:hidden;border-radius:8px;margin:6px 0 11px}.bar i{display:block;height:100%;background:#65e2be;border-radius:8px}.face,.face img{width:62px;height:62px;border-radius:14px;padding:0;object-fit:cover}.face{font-size:23px}#atlas img{pointer-events:none}#atlas{touch-action:none;user-select:none;overscroll-behavior:contain;height:290px;overflow:hidden;position:relative;border-radius:14px;background:#25415a}.pad{padding:15px}b{font-variant-numeric:tabular-nums}.full{width:100%}
+*{box-sizing:border-box}body{margin:auto;max-width:850px;padding:15px;background:linear-gradient(145deg,#1b3149,#09121e 65%) fixed;color:#eff7ff;font:16px/1.45 system-ui;overflow-wrap:anywhere}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}strong{letter-spacing:4px;font-size:23px}small,label{display:block;color:#b3c9df;font-size:13px;margin:6px 0}button,input,select{font:inherit;color:inherit;background:#20364e;border:1px solid #39536d;border-radius:12px;padding:11px;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:600}input,label select{width:100%;margin:4px 0}nav{margin:16px 0}nav button{flex:auto}section,dialog{background:#112237;border:1px solid #30485f;border-radius:20px;padding:16px;margin:12px 0;color:inherit}dialog{width:min(94%,520px);margin:auto;max-height:90dvh}dialog::backdrop{background:#020a16bb}.on{background:#92d7ff;color:#07233a}.ok{color:#65e2be}h2,h3,p{margin:8px 0}h2{font-size:21px}.line{border-top:1px solid #304459;padding:12px 0}.bar{height:9px;background:#263c52;overflow:hidden;border-radius:8px;margin:6px 0 11px}.bar i{display:block;height:100%;background:#65e2be;border-radius:8px}.face,.face img{width:62px;height:62px;border-radius:14px;padding:0;object-fit:cover}.face{font-size:23px}#atlas img{pointer-events:none}#atlas{touch-action:none;user-select:none;overscroll-behavior:contain;height:290px;overflow:hidden;position:relative;border-radius:14px;background:#25415a}.pad{padding:15px}b{font-variant-numeric:tabular-nums}.full{width:100%}.badge{display:inline-block;padding:4px 10px;border-radius:999px;background:#20364e;border:1px solid #496b8c;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}.cover-box{text-transform:uppercase;letter-spacing:.6px}.pin{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:2px;background:#0b1828;padding:4px 8px;border-radius:8px;border:1px solid #35506b}
 </style>
-<header><strong>NEXO</strong><select id="role" aria-label="Vista" onchange="stop();tab=0;render();startLocation()"><option>Administrador</option><option>Cobrador</option></select></header>
-<small>COBRANZA · Prueba local · Al abrir Cobrador se solicita GPS para la ruta activa. OpenStreetMap recibe la zona del mapa.</small><nav id="nav"></nav><main id="app"></main><dialog id="box"></dialog>
+<div id="gate"></div>
+<div id="shell" hidden>
+<header><strong>NEXO</strong><div class="row"><span class="badge" id="roleBadge"></span><button type="button" onclick="logout()">Salir / Cambiar clave</button></div></header>
+<small>COBRANZA · PROTOTIPO · ATPI S.A. DE C.V. EL SALVADOR · FUNDADOR: LIC. MIGUEL ÁNGEL NIETO · GENERADO POR GEMINI</small><nav id="nav"></nav><main id="app"></main><dialog id="box"></dialog>
+</div>
 <script>
-const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),cash=n=>'$'+(n/100).toFixed(2),admin=()=>$('role').selectedIndex===0
+const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),cash=n=>'$'+(n/100).toFixed(2)
+const AUTH_KEY='nexoAuthATPI1',ADMIN_PIN_KEY='nexoAdminPinATPI1'
+let auth=null
+try{auth=JSON.parse(sessionStorage[AUTH_KEY]||'null')}catch{}
+function getAdminPin(){try{return localStorage[ADMIN_PIN_KEY]||'ADMIN2026'}catch{return 'ADMIN2026'}}
+function setAdminPin(v){try{localStorage[ADMIN_PIN_KEY]=v}catch{}}
+function genPin(seed=''){let n=Math.floor(100000+Math.random()*900000);return 'COB-'+n}
+const admin=()=>auth?.role==='admin'
 const date=(n=0)=>new Date(Date.now()-21600000+n*86400000).toISOString().slice(0,10),time=()=>new Date().toLocaleTimeString('es-SV',{timeZone:'America/El_Salvador'}),names=['Escalón','San Benito','Santa Elena','Centro','Metrocentro'],loc=[[13.706,-89.246],[13.691,-89.239],[13.675,-89.258],[13.698,-89.191],[13.708,-89.214]],methods=['Efectivo','Tarjeta de crédito','Tarjeta de débito','Transferencia','Otro']
 function demo(i){
 let n=i<0?5:i?1:2
@@ -13,8 +23,13 @@ return {demo:true,who:i>0?'Ana Gil':'Diego Ruiz',day:date(Math.min(i,0)),base:{n
 }
 let db=[demo(0),demo(1),demo(-1),demo(-2)]
 try{db=JSON.parse(localStorage.nexoC4)||db}catch{}
-let r=db.find(x=>!x.retired)||db[0],tab=0,chosen=0,watch=null,gps=null,day=date(),person='',draft=[],photo='',notice=''
+let staff=[]
+try{staff=JSON.parse(localStorage.nexoTeam1||'[]')}catch{}
+staff=staff.map(x=>({...x,code:x.code||genPin(x.who)}))
+try{localStorage.nexoTeam1=JSON.stringify(staff)}catch{}
+let r=db.find(x=>!x.retired)||db[0],tab=0,chosen=0,watch=null,gps=null,day=date(),person='',draft=[],photo='',notice='',loginMode='admin',loginErr=''
 function save(){try{localStorage.nexoC4=JSON.stringify(db)}catch{alert('No se pudo guardar. Exportá o liberá espacio antes de cerrar.')}}
+function saveStaff(){try{localStorage.nexoTeam1=JSON.stringify(staff);return true}catch{alert('No se pudo guardar. Revisá el espacio disponible.');return false}}
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0),total=a=>sum(a,x=>x.paid||0),due=a=>sum(a,x=>x.due)-total(a),money=a=>total(a.filter(x=>x.method===methods[0])),current=()=>r.stops.findIndex(x=>!x.at),status=x=>x.retired?'Archivada':x.closed?(due(x.stops)?'Cerrada con saldo pendiente':'Ruta completada con éxito'):x.stops.every(y=>y.at)?'Regreso a base':'En recorrido'
 function fleet(){return [...r.stops,r.base].map((x,i)=>({...x,id:i+1,s:x.at?2:0,gps:i===0?gps:null}))}
 const coords=o=>o.point,find=id=>fleet()[id-1]
@@ -53,42 +68,85 @@ road={points,html:'<h3>'+(route.distance/1000).toFixed(1)+' km · '+Math.max(1,M
 chosen=0;render();$('atlas')?.scrollIntoView({block:'center'})
 }catch{if(id===requestId&&$('guide'))$('guide').textContent='No se pudo calcular el camino. Revisá GPS e internet o usá Google Maps.'}
 }
-function render(){pauseGPS();replay=-1;
+function renderGate(){
+$('gate').hidden=false;$('shell').hidden=true
+$('gate').innerHTML='<section class="cover-box"><div class="row"><span class="badge">PROTOTIPO</span><span class="badge">EL SALVADOR</span></div>'+
+'<h2>ATPI S.A. DE C.V. · EL SALVADOR</h2>'+
+'<p><b>FUNDADOR: LIC. MIGUEL ÁNGEL NIETO</b></p>'+
+'<p><small>SISTEMA NEXO DE COBRANZA · GENERADO POR GEMINI · LÓGICA DE ROLES, ACCESO Y SUPERVISIÓN PROMOVIDA POR GEMINI · CUALQUIER CONSULTA O AJUSTE PUEDE REVISARSE CON GEMINI</small></p></section>'+
+'<section><div class="row"><button type="button" class="'+(loginMode==='admin'?'on':'')+'" onclick="loginMode=\'admin\';loginErr=\'\';renderGate()">ACCESO ADMINISTRADOR</button><button type="button" class="'+(loginMode==='collector'?'on':'')+'" onclick="loginMode=\'collector\';loginErr=\'\';renderGate()">ACCESO COBRADOR</button></div>'+
+(loginErr?'<p style="color:#ffb9b9"><b>'+esc(loginErr)+'</b></p>':'')+
+(loginMode==='admin'
+?'<form onsubmit="event.preventDefault();doAdminLogin(this)"><label>CLAVE DE ADMINISTRADOR<input type="password" name="pin" required autocomplete="current-password" placeholder="Clave de administrador"></label><small>CLAVE INICIAL DE PRUEBA: <span class="pin">'+esc(getAdminPin())+'</span> · PODÉS CAMBIARLA AL ENTRAR.</small><button type="submit" class="on full">ENTRAR COMO ADMINISTRADOR</button></form>'
+:'<form onsubmit="event.preventDefault();doCollectorLogin(this)"><label>COBRADOR<select name="who" required><option value="">ELEGÍ TU NOMBRE</option>'+staff.map(x=>'<option value="'+esc(x.who)+'">'+esc(x.who)+'</option>').join('')+'</select></label><label>CLAVE DE ACCESO GENERADA POR ADMINISTRADOR<input type="text" name="code" required autocomplete="off" placeholder="EJ. COB-123456"></label><small>SOLICITÁ TU CLAVE AL ADMINISTRADOR SI AÚN NO TENÉS UNA ASIGNADA.</small><button type="submit" class="on full">ENTRAR COMO COBRADOR</button></form>')+
+'</section>'
+}
+function doAdminLogin(f){
+let pin=f.pin.value.trim()
+if(pin!==getAdminPin()){loginErr='CLAVE DE ADMINISTRADOR INCORRECTA.';renderGate();return}
+auth={role:'admin',who:'Administrador'};sessionStorage[AUTH_KEY]=JSON.stringify(auth);loginErr='';tab=0;chosen=0;enterApp()
+}
+function doCollectorLogin(f){
+let who=f.who.value.trim(),code=f.code.value.trim().toUpperCase()
+let member=staff.find(x=>x.who===who)
+if(!member||member.code.toUpperCase()!==code){loginErr='NOMBRE O CLAVE DE COBRADOR NO VÁLIDA.';renderGate();return}
+auth={role:'collector',who:member.who,code:member.code};sessionStorage[AUTH_KEY]=JSON.stringify(auth);loginErr='';tab=0;chosen=0
+let match=db.find(x=>!x.retired&&x.who===member.who)
+if(match)r=match
+enterApp()
+}
+function logout(){
+stop();auth=null;sessionStorage.removeItem(AUTH_KEY);renderGate()
+}
+function enterApp(){
+if(!auth){renderGate();return}
+$('gate').hidden=true;$('shell').hidden=false
+$('roleBadge').textContent=admin()?'ADMINISTRADOR':'COBRADOR · '+auth.who
+render();startLocation()
+}
+function render(){
+if(!auth){renderGate();return}
+pauseGPS();replay=-1;
 let a=r.stops,i=current(),n=i<0?a.length:i,o=find(chosen||n+1)
 $('nav').innerHTML=(admin()?['Inicio','Rendimiento','Cobradores']:['Mi ruta','Mis estadísticas']).map((v,j)=>'<button class="'+(tab===j?'on':'')+'" onclick="tab='+j+';render()">'+v+'</button>').join('')+'<button onclick="chat()">Chat</button>'
-if(tab===2)return create()
+if(tab===2){if(!admin()){tab=0}else{return create()}}
 if(r.retired&&(!admin()||tab!==1)){$('app').innerHTML='<section>Sin rutas activas. Agregá una ruta en Cobradores.</section>';return}
 if(tab===1){$('app').innerHTML=dashboard()+(admin()?"":historyList());return}
-$('app').innerHTML='<select class="full" aria-label="Ruta" onchange="selectRoute(+this.value)">'+db.map((x,j)=>x.retired||!admin()&&x.who!==r.who?'':'<option value="'+j+'" '+(x===r?'selected':'')+'>'+esc(x.who)+' · '+x.day+(x.demo?' · Ejemplo':'')+'</option>').join('')+'</select>'+
+$('app').innerHTML='<select class="full" aria-label="Ruta" onchange="selectRoute(+this.value)">'+db.map((x,j)=>x.retired||!admin()&&x.who!==auth.who?'':'<option value="'+j+'" '+(x===r?'selected':'')+'>'+esc(x.who)+' · '+x.day+(x.demo?' · Ejemplo':'')+'</option>').join('')+'</select>'+
 (notice?'<p class="ok" role="status">'+esc(notice)+'</p>':'')+
 '<section><div class="row"><button class="face" aria-label="Perfil" onclick="profile()">'+(r.photo?'<img alt="Foto" src="'+r.photo+'">':esc(r.who.split(' ').map(x=>x[0]).join('').slice(0,2)))+'</button><div style="flex:1"><b>'+esc(r.who)+'</b><small>'+(r.mun||r.dept?esc(r.mun||r.dept)+' · ':'')+status(r)+' · '+n+'/'+a.length+' visitas</small></div><button onclick="profile()">Detalle</button></div>'+bar(n,a.length)+
 '<div class="row"><div><small>Cobrado</small><b class="ok">'+cash(total(a))+'</b></div><div><small>Por cobrar</small><b>'+cash(due(a))+'</b></div><div><small>Efectivo</small><b>'+cash(money(a))+'</b></div></div></section>'+
 (!admin()&&!r.retired&&!r.closed?'<section><small>'+(i<0?'REGRESO':'SIGUIENTE VISITA · '+(n+1))+'</small><h2>'+esc((a[n]||r.base).name)+'</h2>'+(i<0?'<button class="on" onclick="finish()">Confirmar regreso y entrega de '+cash(money(a))+'</button>':'<button class="on" onclick="payment()">Registrar visita · '+cash(a[n].due)+'</button>')+' <button onclick="toggle()">'+(watch===null?'Activar GPS':'Detener GPS')+'</button>'+navigation()+'</section>':'')+
-'<section><div class="row"><b>'+esc(o.name)+'</b><small id="signal"></small></div><div id="atlas" data-id="'+o.id+'"></div><small>Usá dos dedos para ampliar y uno para mover · Azul punteado = orden de visitas · Verde = pista GPS aproximada · Naranja = aviso o última posición</small><div id="gpsPanel" aria-live="polite"></div></section>'+
+'<section><div class="row"><b>'+esc(o.name)+'</b><small id="signal"></small></div><div id="atlas" data-id="'+o.id+'"></div><small>Usá dos dedos para ampliar y uno para mover · Azul punteado = orden de visitas'+(admin()?' · Verde = pista GPS · Naranja = aviso o última posición':' · Naranja = última posición')+'</small><div id="gpsPanel" aria-live="polite"></div></section>'+
 '<section><h2>Recorrido</h2>'+a.map((x,j)=>'<div class="line row"><button onclick="pick('+(j+1)+')">'+(j+1)+'. '+esc(((x.division||x.district)?(x.division||x.district)+' · ':'')+x.name)+'</button><small>'+(x.at?(x.paid?'Cobrado '+cash(x.paid):'Sin pago'):'Pendiente '+cash(x.due))+'</small></div>').join('')+'<button onclick="pick('+(a.length+1)+')">Regreso · '+esc(r.base.name)+'</button></section>'
 draw()
 }
 function historyList(){return '<section><h2>Visitas · '+r.day+'</h2>'+r.stops.filter(x=>x.at).map(x=>'<div class="line">'+esc(((x.division||x.district)?(x.division||x.district)+' · ':'')+x.name)+' · '+cash(x.paid)+'<small>'+x.day+' · '+x.at+' · '+esc(x.method)+'</small></div>').join('')+'<b>Efectivo '+cash(money(r.stops))+'</b></section>'}
 function profile(){modal(historyList()+'<button class="on" onclick="chat()">Chat con '+(admin()?esc(r.who):'Administración')+'</button>')}
 function chat(){if(r.retired)return;modal('<h2>'+esc(r.who)+' · Administración</h2><small>Simulación local. Ambas vistas comparten el navegador. Sin privacidad entre usuarios.</small>'+r.chat.map(x=>'<p>'+esc(x)+'</p>').join('')+'<form onsubmit="event.preventDefault();send(this)"><input name="msg" required maxlength="500" placeholder="Mensaje"><button class="on">Enviar</button></form>')}
-function send(f){if(f.msg.value.trim()){r.chat.push((admin()?'Administración':r.who)+' · '+time()+' — '+f.msg.value.trim());save();chat()}}
+function send(f){if(f.msg.value.trim()){r.chat.push(((auth?.who)||(admin()?'Administración':r.who))+' · '+time()+' — '+f.msg.value.trim());save();chat()}}
 function payment(){let i=current(),x=r.stops[i];if(!x||admin())return;modal('<h2>'+esc(((x.division||x.district)?(x.division||x.district)+' · ':'')+x.name)+' · '+cash(x.due)+'</h2><form onsubmit="event.preventDefault();record('+i+',this.methodPay.value)"><label>Medio de pago<select name="methodPay">'+methods.map(x=>'<option>'+x+'</option>').join('')+'</select></label><small>Confirmá únicamente si recibiste el dinero o el proveedor aprobó el pago. NEXO solo registra el resultado.</small><button class="on">Confirmar cobro y avanzar</button></form><p><button onclick="record('+i+',null)">Visita sin pago · Dejar saldo pendiente</button></p>')}
 function record(i,m){if(admin()||i!==current()||i<0||r.closed)return;clearRoad();let x=r.stops[i];Object.assign(x,{paid:m?x.due:0,method:m||'Sin pago',at:time(),day:date()});notice=m?'Cobro registrado · '+cash(x.paid)+' · '+m:'Visita registrada sin pago';chosen=0;save();$('box').close();render()}
 function finish(){if(admin()||current()!==-1||r.closed||!confirm('¿Ya regresaste y entregaste el efectivo?'))return;r.closed=true;r.end=time();stop();save();render()}
 function summary(list){let a=list.filter(x=>x.day===date()).flatMap(x=>x.stops),n=a.filter(x=>x.at).length;return '<section><small>HOY · RUTAS ASIGNADAS</small>'+(a.length?'<h2>'+Math.round(100*n/a.length)+'% de visitas · '+n+' de '+a.length+'</h2>'+bar(n,a.length)+'<div class="row"><b class="ok">Cobrado '+cash(total(a))+'</b><b>Falta '+cash(due(a))+'</b></div><small>Total previsto '+cash(sum(a,x=>x.due))+'</small>':'Sin rutas para hoy')+'</section>'}
 function dashboard(){
-let people=[...new Set(db.map(x=>x.who))],list=db.filter(x=>admin()?(!person||x.who===person):x.who===r.who),days=[...new Set(list.flatMap(x=>[x.day,...x.stops.map(y=>y.day).filter(Boolean)]))].sort().reverse()
+let people=[...new Set(db.map(x=>x.who))],list=db.filter(x=>admin()?(!person||x.who===person):x.who===auth.who),days=[...new Set(list.flatMap(x=>[x.day,...x.stops.map(y=>y.day).filter(Boolean)]))].sort().reverse()
 let daily=days.map(d=>{let a=list.flatMap(x=>x.stops).filter(y=>y.day===d);return {d,n:a.length,v:total(a)}})
-return '<h2>'+(admin()?'Rendimiento':'Mis estadísticas · '+esc(r.who))+'</h2>'+(admin()?'<select aria-label="Filtrar por cobrador" onchange="person=this.value;render()"><option value="">Todo el equipo</option>'+people.map(x=>'<option '+(x===person?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':'') +summary(list)+'<section><h3>Historial diario</h3><small>Verde · Cobros en USD &nbsp; Azul · Visitas realizadas</small>'+daily.map(x=>'<div class="line"><b>'+x.d+'</b><div class="row"><span>'+cash(x.v)+'</span><span>'+x.n+' visitas</span></div>'+bar(x.v,Math.max(...daily.map(y=>y.v)))+bar(x.n,Math.max(...daily.map(y=>y.n)),'#70b8ff')+'</div>').join('')+'</section><h3>Resultados por ruta</h3>'+list.map(x=>{let a=x.stops,n=a.filter(y=>y.at).length;return '<section><button onclick="selectRoute('+db.indexOf(x)+')">'+esc(x.who)+' ›</button><small>'+x.day+(x.demo?' · Ejemplo':'')+'</small><b>'+status(x)+'</b>'+bar(n,a.length)+'<b>'+Math.round(n*100/a.length)+'% de la ruta</b><p>'+n+' visitas · '+(a.length-n)+' por visitar</p><p>'+cash(total(a))+' cobrado · '+cash(due(a))+' pendiente</p></section>'}).join('')
+return '<h2>'+(admin()?'Rendimiento':'Mis estadísticas · '+esc(auth.who))+'</h2>'+(admin()?'<select aria-label="Filtrar por cobrador" onchange="person=this.value;render()"><option value="">Todo el equipo</option>'+people.map(x=>'<option '+(x===person?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':'') +summary(list)+'<section><h3>Historial diario</h3><small>Verde · Cobros en USD &nbsp; Azul · Visitas realizadas</small>'+daily.map(x=>'<div class="line"><b>'+x.d+'</b><div class="row"><span>'+cash(x.v)+'</span><span>'+x.n+' visitas</span></div>'+bar(x.v,Math.max(...daily.map(y=>y.v)))+bar(x.n,Math.max(...daily.map(y=>y.n)),'#70b8ff')+'</div>').join('')+'</section><h3>Resultados por ruta</h3>'+list.map(x=>{let a=x.stops,n=a.filter(y=>y.at).length;return '<section><button onclick="selectRoute('+db.indexOf(x)+')">'+esc(x.who)+' ›</button><small>'+x.day+(x.demo?' · Ejemplo':'')+'</small><b>'+status(x)+'</b>'+bar(n,a.length)+'<b>'+Math.round(n*100/a.length)+'% de la ruta</b><p>'+n+' visitas · '+(a.length-n)+' por visitar</p><p>'+cash(total(a))+' cobrado · '+cash(due(a))+' pendiente</p></section>'}).join('')
 }
 const geo={"San Salvador":{"San Salvador Centro":["Ayutuxtepeque","Mejicanos","San Salvador","Cuscatancingo","Delgado"],"San Salvador Este":["Ilopango","San Martín","Soyapango","Tonacatepeque"],"San Salvador Sur":["Panchimalco","Rosario de Mora","San Marcos","Santo Tomás","Santiago Texacuangos"],"San Salvador Oeste":["Apopa","Nejapa"],"San Salvador Norte":["Aguilares","El Paisnal","Guazapa"]},"San Miguel":{"San Miguel Centro":["San Miguel","Comacarán","Uluazapa","Moncagua","Quelepa","Chirilagua"],"San Miguel Oeste":["Chinameca","Nueva Guadalupe","Lolotique","San Jorge","San Rafael Oriente","El Tránsito"],"San Miguel Norte":["Ciudad Barrios","Sesori","Nuevo Edén de San Juan","San Gerardo","San Luis de La Reina","Carolina","San Antonio del Mosco","Chapeltique"]},"Santa Ana":{"Santa Ana Centro":["Santa Ana"],"Santa Ana Oeste":["Candelaria de la Frontera","Chalchuapa","El Porvenir","San Antonio Pajonal","San Sebastián Salitrillo","Santiago de La Frontera"],"Santa Ana Norte":["Masahuat","Metapán","Santa Rosa Guachipilín","Texistepeque"],"Santa Ana Este":["Coatepeque","El Congo"]},"La Libertad":{"La Libertad Oeste":["Colón","Jayaque","Sacacoyo","Tepecoyo","Talnique"],"La Libertad Centro":["San Juan Opico","Ciudad Arce"],"La Libertad Sur":["Comasagua","Santa Tecla"],"La Libertad Este":["Antiguo Cuscatlán","Huizúcar","Nuevo Cuscatlán","San José Villanueva","Zaragoza"],"La Libertad Norte":["Quezaltepeque","San Matías","San Pablo Tacachico"],"La Libertad Costa":["Chiltiupán","Jicalapa","La Libertad","Tamanique","Teotepeque"]},"Ahuachapán":{"Ahuachapán Centro":["Ahuachapán","Apaneca","Concepción de Ataco","Tacuba"],"Ahuachapán Sur":["Guaymango","Jujutla","San Francisco Menéndez","San Pedro Puxtla"],"Ahuachapán Norte":["Atiquizaya","El Refugio","San Lorenzo","Turín"]},"Sonsonate":{"Sonsonate Este":["Izalco","Armenia","Caluco","San Julián","Cuisnahuat","Santa Isabel Ishuatán"],"Sonsonate Centro":["Sonsonate","Sonzacate","Nahulingo","San Antonio del Monte","Santo Domingo de Guzmán"],"Sonsonate Norte":["Juayua","Nahuizalco","Salcoatitán","Santa Catarina Masahuat"],"Sonsonate Oeste":["Acajutla"]},"Usulután":{"Usulután Este":["Usulután","Jucuarán","San Dionisio","Concepción Batres","Santa María","Ozatlán","Tecapán","Santa Elena","California","Ereguayquín"],"Usulután Norte":["Santiago de María","Alegría","Berlín","Mercedes Umaña","Jucuapa","El triunfo","Estanzuelas","San Buenaventura","Nueva Granada"],"Usulután Oeste":["Jiquilisco","Puerto El Triunfo","San Agustín","San Francisco Javier"]},"Cuscatlán":{"Cuscatlán Sur":["Cojutepeque","San Rafael Cedros","Candelaria","Monte San Juan","El Carmen","San Cristobal","Santa Cruz Michapa","San Ramón","El Rosario","Santa Cruz Analquito","Tenancingo"],"Cuscatlán Norte":["Suchitoto","San José Guayabal","Oratorio de Concepción","San Bartolomé Perulapía","San Pedro Perulapán"]},"La Paz":{"La Paz Centro":["El Rosario","Jerusalén","Mercedes La Ceiba","Paraíso de Osorio","San Antonio Masahuat","San Emigdio","San Juan Tepezontes","San Luís La Herradura","San Miguel Tepezontes","San Pedro Nonualco","Santa María Ostuma","Santiago Nonualco"],"La Paz Oeste":["Cuyultitan","Olocuilta","San Juan Talpa","San Luis Talpa","San Pedro Masahuat","Tapalhuaca","San Francisco Chinameca"],"La Paz Este":["San Juan Nonualco","San Rafael Obrajuelo","Zacatecoluca"]},"La Unión":{"La Unión Sur":["Conchagua","El Carmen","Intipucá","La Unión","Meanguera del Golfo","San Alejo","Yayantique","Yucuaiquín"],"La Unión Norte":["Anamorós","Bolívar","Concepción de Oriente","El Sauce","Lislique","Nueva Esparta","Pasaquina","Polorós","San José La Fuente","Santa Rosa de Lima"]},"Morazán":{"Morazán Sur":["Chilanga","Delicias de Concepción","El Divisadero","Gualococti","Guatajiagua","Jocoro","Lolotiquillo","Osicala","San Carlos","San Francisco Gotera","San Simón","Sensembra","Sociedad","Yamabal","Yoloaiquín"],"Morazán Norte":["Arambala","Cacaopera","Corinto","El Rosario","Joateca","Jocoaitique","Meanguera","Perquín","San Fernando","San Isidro","Torola"]},"San Vicente":{"San Vicente Sur":["San Vicente","Guadalupe","Verapaz","Tepetitán","Tecoluca","San Cayetano Istepeque"],"San Vicente Norte":["Apastepeque","Santa Clara","San Ildefonso","San Esteban Catarina","San Sebastián","San Lorenzo","Santo Domingo"]},"Chalatenango":{"Chalatenango Centro":["Nueva Concepción","Tejutla","La Reina","Agua Caliente","Dulce Nombre de María","El Paraíso","San Fernando","San Francisco Morazán","San Rafael","Santa Rita"],"Chalatenango Sur":["Chalatenango","Arcatao","Azacualpa","Comalapa","Concepción Quezaltepeque","El Carrizal","La Laguna","Las Vueltas","Nombre de Jesús","Nueva Trinidad","Ojos de Agua","Potonico","San Antonio de La Cruz","San Antonio Los Ranchos","San Francisco Lempa","San Isidro Labrador","San José Cancasque","San Miguel de Mercedes","San José Las Flores","San Luis del Carmen"],"Chalatenango Norte":["La Palma","Citalá","San Ignacio"]},"Cabañas":{"Cabañas Oeste":["Ilobasco","Tejutepeque","Jutiapa","Cinquera"],"Cabañas Este":["Sensuntepeque","Victoria","Dolores","Guacotecti","San Isidro"]}}
-let staff=[]
-try{staff=JSON.parse(localStorage.nexoTeam1||'[]')}catch{}
 const team=()=>[...new Set([...staff.map(x=>x.who),...db.filter(x=>!x.retired).map(x=>x.who)])]
 function options(a){return a.slice().sort((x,y)=>x.localeCompare(y,'es')).map(x=>'<option>'+esc(x)+'</option>').join('')}
+function regenCode(i){
+if(!admin())return
+let w=team()[i],m=staff.find(x=>x.who===w);if(!m)return
+m.code=genPin(w);saveStaff();card(i);create()
+}
 function card(i){
 let w=team()[i],p=staff.find(x=>x.who===w)||{},j=db.findIndex(x=>x.who===w&&!x.retired),pic=p.photo||db[j]?.photo
-modal('<h2>'+esc(w)+'</h2>'+(pic?'<div class="face"><img alt="Foto" src="'+pic+'"></div>':'')+'<p>DUI · '+esc(p.dui||'Sin registrar')+'</p><p>Licencia · '+esc(p.license||'Sin registrar')+'</p><p>Teléfono · '+esc(p.phone||'Sin registrar')+'</p><h3>Vehículo y seguro</h3><p>Placa · '+esc(p.plate||'Sin registrar')+'</p><p>Responsable · '+esc(p.responsible||'Sin registrar')+'</p><p>Tipo de seguro · '+esc(p.insurance||'Sin registrar')+'</p>'+(j>=0?'<button onclick="this.closest(\'dialog\').close();selectRoute('+j+')">Ver en Inicio</button>':'')+'<hr><button style="color:#ffb9b9" onclick="removeStaff('+i+')">Eliminar cobrador</button>')
+modal('<h2>'+esc(w)+'</h2>'+(pic?'<div class="face"><img alt="Foto" src="'+pic+'"></div>':'')+
+(admin()&&p.code?'<p>Clave de acceso · <span class="pin">'+esc(p.code)+'</span> <button type="button" onclick="regenCode('+i+')">Nueva clave</button></p>':'')+
+'<p>DUI · '+esc(p.dui||'Sin registrar')+'</p><p>Licencia · '+esc(p.license||'Sin registrar')+'</p><p>Teléfono · '+esc(p.phone||'Sin registrar')+'</p><h3>Vehículo y seguro</h3><p>Placa · '+esc(p.plate||'Sin registrar')+'</p><p>Responsable · '+esc(p.responsible||'Sin registrar')+'</p><p>Tipo de seguro · '+esc(p.insurance||'Sin registrar')+'</p>'+(j>=0?'<button onclick="this.closest(\'dialog\').close();selectRoute('+j+')">Ver en Inicio</button>':'')+'<hr><button style="color:#ffb9b9" onclick="removeStaff('+i+')">Eliminar cobrador</button>')
 }
 function removeStaff(i){
 if(!admin())return
@@ -98,11 +156,21 @@ try{localStorage.nexoC4=JSON.stringify(routes);localStorage.nexoTeam1=JSON.strin
 staff=next;db=routes;stop();r=db.find(x=>!x.retired)||db[0];chosen=0;notice='';person='';$('box').close();tab=2;render()
 }
 function create(){
+if(!admin()){tab=0;render();return}
 photo=''
-$('app').innerHTML='<section><div class="row"><h2>Cobradores</h2><button class="on" onclick="routeForm(-1)">＋ Agregar ruta</button></div>'+team().map((w,i)=>{let j=db.findIndex(x=>x.who===w);return '<div class="line row"><button onclick="card('+i+')">'+esc(w)+(j<0?' · Sin ruta':' ›')+'</button><button style="color:#ffb9b9" onclick="removeStaff('+i+')">Eliminar</button></div>'}).join('')+'</section><section><h2>Registrar cobrador</h2><form onsubmit="event.preventDefault();registerPerson(this)"><label>Nombre completo<input name="who" maxlength="60" required></label><small>Prueba local sin cuentas privadas. Usá datos ficticios.</small><label>Documento Único de Identidad (DUI)<input name="dui" maxlength="10" placeholder="00000000-0"></label><label>Número de licencia de conducir<input name="license" maxlength="30"></label><label>Teléfono<input name="phone" type="tel" maxlength="20"></label><label>Foto opcional<input type="file" accept="image/*" onchange="portrait(this)"></label><fieldset style="min-width:0;border:1px solid #39536d;border-radius:14px;margin:16px 0"><legend>Vehículo y seguro · Opcional</legend><label>Placa del vehículo<input name="plate" maxlength="20" autocapitalize="characters" placeholder="P 000-000"></label><label>Nombre del responsable del vehículo<input name="responsible" maxlength="90"></label><label>Tipo de seguro<select name="insurance" onchange="this.form.elements.otherInsurance.hidden=this.value!==\'Otro\';this.form.elements.otherInsurance.required=this.value===\'Otro\'"><option value="">Sin registrar</option><option>Responsabilidad civil</option><option>Cobertura amplia</option><option>Sin seguro</option><option>No aplica</option><option>Otro</option></select></label><input hidden name="otherInsurance" aria-label="Otro tipo de seguro" placeholder="Especificá el tipo de seguro" maxlength="80"></fieldset><button class="on">Guardar cobrador</button></form></section>'
+$('app').innerHTML='<section><div class="row"><h2>Cobradores</h2><button class="on" onclick="routeForm(-1)">＋ Agregar ruta</button></div>'+team().map((w,i)=>{let j=db.findIndex(x=>x.who===w),m=staff.find(x=>x.who===w);return '<div class="line row"><div><button onclick="card('+i+')">'+esc(w)+(j<0?' · Sin ruta':' ›')+'</button>'+(m?.code?'<small>Clave: <span class="pin">'+esc(m.code)+'</span></small>':'')+'</div><button style="color:#ffb9b9" onclick="removeStaff('+i+')">Eliminar</button></div>'}).join('')+'</section>'+
+'<section><h2>Registrar cobrador y generar clave</h2><form onsubmit="event.preventDefault();registerPerson(this)"><label>Nombre completo<input name="who" maxlength="60" required></label><small>Al guardar, el sistema generará automáticamente la clave de acceso del cobrador.</small><label>Documento Único de Identidad (DUI)<input name="dui" maxlength="10" placeholder="00000000-0"></label><label>Número de licencia de conducir<input name="license" maxlength="30"></label><label>Teléfono<input name="phone" type="tel" maxlength="20"></label><label>Foto opcional<input type="file" accept="image/*" onchange="portrait(this)"></label><fieldset style="min-width:0;border:1px solid #39536d;border-radius:14px;margin:16px 0"><legend>Vehículo y seguro · Opcional</legend><label>Placa del vehículo<input name="plate" maxlength="20" autocapitalize="characters" placeholder="P 000-000"></label><label>Nombre del responsable del vehículo<input name="responsible" maxlength="90"></label><label>Tipo de seguro<select name="insurance" onchange="this.form.elements.otherInsurance.hidden=this.value!==\'Otro\';this.form.elements.otherInsurance.required=this.value===\'Otro\'"><option value="">Sin registrar</option><option>Responsabilidad civil</option><option>Cobertura amplia</option><option>Sin seguro</option><option>No aplica</option><option>Otro</option></select></label><input hidden name="otherInsurance" aria-label="Otro tipo de seguro" placeholder="Especificá el tipo de seguro" maxlength="80"></fieldset><button class="on">Guardar cobrador y generar clave</button></form></section>'+
+'<section><h3>Cambiar clave de administrador</h3><form onsubmit="event.preventDefault();let v=this.newPin.value.trim();if(v.length<4)return alert(\'Usá al menos 4 caracteres.\');setAdminPin(v);this.reset();alert(\'Clave de administrador actualizada.\')"><label>Nueva clave de administrador<input type="password" name="newPin" required minlength="4" placeholder="Nueva clave"></label><button type="submit">Actualizar clave de administrador</button></form></section>'
 }
-function registerPerson(f){let who=f.who.value.trim();if(!who||db.some(x=>x.retired&&x.who.toLowerCase()===who.toLowerCase())||team().some(w=>w.toLowerCase()===who.toLowerCase()))return alert('Ingresá un nombre distinto para identificar al cobrador.');let next=[{who,photo,dui:f.dui.value.trim(),license:f.license.value.trim(),phone:f.phone.value.trim(),plate:f.plate.value.trim().toUpperCase(),responsible:f.responsible.value.trim(),insurance:f.insurance.value==='Otro'?f.otherInsurance.value.trim():f.insurance.value},...staff];try{localStorage.nexoTeam1=JSON.stringify(next)}catch{return alert('No se pudo guardar. Revisá el espacio disponible.')}staff=next;create();scrollTo(0,0)}
-function routeForm(i){if(!team().length)return alert('Primero registrá un cobrador.')
+function registerPerson(f){
+if(!admin())return
+let who=f.who.value.trim();if(!who||db.some(x=>x.retired&&x.who.toLowerCase()===who.toLowerCase())||team().some(w=>w.toLowerCase()===who.toLowerCase()))return alert('Ingresá un nombre distinto para identificar al cobrador.');
+let code=genPin(who)
+let next=[{who,code,photo,dui:f.dui.value.trim(),license:f.license.value.trim(),phone:f.phone.value.trim(),plate:f.plate.value.trim().toUpperCase(),responsible:f.responsible.value.trim(),insurance:f.insurance.value==='Otro'?f.otherInsurance.value.trim():f.insurance.value},...staff];
+staff=next;if(!saveStaff())return;create();scrollTo(0,0)
+modal('<h2>Cobrador registrado</h2><p>Nombre: <b>'+esc(who)+'</b></p><p>Clave de acceso generada: <span class="pin">'+esc(code)+'</span></p><small>Compartí esta clave con el cobrador para que inicie sesión en la portada.</small>')
+}
+function routeForm(i){if(!admin())return;if(!team().length)return alert('Primero registrá un cobrador.')
 photo=''
 $('app').innerHTML='<section><button onclick="create()">‹ Cobradores</button><h2>Agregar ruta</h2><form id="plan" onsubmit="event.preventDefault();assign(this)"><label>Cobrador<select name="who" required><option value="">Elegí un cobrador</option>'+options(team())+'</select></label><label>Fecha de ruta<input type="date" name="day" required value="'+date()+'"></label><label>Departamento<select id="dept" required onchange="municipal()"><option value="">Elegí departamento</option>'+options(Object.keys(geo))+'</select></label><div id="points"></div><button type="button" id="addVisit" onclick="addPoint()">＋ Añadir visita</button><label>Base de regreso<input name="base" required></label><label>Coordenadas de regreso<input name="point" placeholder="13.70, -89.22" required></label><button class="on full">Guardar y abrir en Inicio</button></form></section>'
 $('plan').elements.who.value=team()[i]||"";addPoint();scrollTo(0,0)
@@ -117,9 +185,9 @@ sel.disabled=!d;if(choices.includes(v))sel.value=v
 function addPoint(){$('points').insertAdjacentHTML('beforeend','<div class="line"><h3></h3><label>División del departamento<select required></select></label><label>Zona o cliente<input required maxlength="90"></label><label>Latitud, longitud<input required placeholder="13.691, -89.239"></label><label>Cobro en USD<input type="number" min=".01" max="999999" step=".01" required></label><button type="button" onclick="if(this.parentNode.previousElementSibling)this.parentNode.previousElementSibling.before(this.parentNode);renumber()">↑ Subir</button> <button type="button" onclick="this.parentNode.remove();renumber()">Quitar</button></div>');renumber();municipal()}
 function renumber(){let a=$('points').children;Array.from(a).forEach((x,i)=>x.querySelector('h3').textContent='Lugar '+(i+1));$('addVisit').textContent='＋ Agregar lugar '+(a.length+1)}
 function point(v){let p=v.split(',');if(p.length!==2||!p.every(x=>x.trim())||!(Math.abs(p[0])<85&&Math.abs(p[1])<=180))throw Error('Revisá latitud y longitud');return p.map(Number)}
-function assign(f){try{let who=f.who.value.trim(),stops=Array.from($('points').children,x=>{let [n,p,m]=x.querySelectorAll('input');return {division:x.querySelector("select").value,name:n.value,point:point(p.value),due:Math.round(m.value*100)}});if(!who||!stops.length)return alert('Falta nombre o visita');let obj={who,dept:$("dept").value,areas:[...new Set(stops.map(x=>x.division))],photo:staff.find(x=>x.who===who)?.photo||db.find(x=>x.who===who)?.photo||'',day:f.day.value,stops,base:{name:f.base.value,point:point(f.point.value)},chat:[]};db.unshift(obj);save();selectRoute(0)}catch(e){alert(e.message)}}
+function assign(f){if(!admin())return;try{let who=f.who.value.trim(),stops=Array.from($('points').children,x=>{let [n,p,m]=x.querySelectorAll('input');return {division:x.querySelector("select").value,name:n.value,point:point(p.value),due:Math.round(m.value*100)}});if(!who||!stops.length)return alert('Falta nombre o visita');let obj={who,dept:$("dept").value,areas:[...new Set(stops.map(x=>x.division))],photo:staff.find(x=>x.who===who)?.photo||db.find(x=>x.who===who)?.photo||'',day:f.day.value,stops,base:{name:f.base.value,point:point(f.point.value)},chat:[]};db.unshift(obj);save();selectRoute(0)}catch(e){alert(e.message)}}
 function stop(){clearRoad();session++;pauseGPS();replay=-1;if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;gps=null}
-function startLocation(){if(!admin()&&!r.retired&&!r.closed&&watch===null)toggle()}
+function startLocation(){if(auth&&!admin()&&!r.retired&&!r.closed&&watch===null)toggle()}
 let replay=-1,player=null,session=0,sessionStart=0,failed=false
 const logGPS=()=>r.trace??=[],alertsGPS=()=>r.events??=[],clockGPS=t=>t?new Date(t).toLocaleString('es-SV',{timeZone:'America/El_Salvador',hour12:false}):'Sin datos'
 function persistGPS(){try{localStorage.nexoC4=JSON.stringify(db);failed=false}catch{failed=true}}
@@ -142,17 +210,22 @@ if(ref&&x[4]<=60&&dist(x)>dist(ref)+500&&!a.slice(a.indexOf(ref)+1).some(y=>y[5]
 persistGPS();draw()
 }
 function pauseGPS(){clearInterval(player);player=null}
-function seekGPS(i){replay=i;let m=$('atlas');if(!m)return;m.view=null;delete m.dataset.sig;draw()}
-function playback(){if(player){pauseGPS();draw();return}if(replay<0||replay>=logGPS().length-1)seekGPS(0);player=setInterval(()=>{if(!$('atlas')||replay>=logGPS().length-2)pauseGPS();if(replay<logGPS().length-1)seekGPS(replay+1)},350);draw()}
-function eraseTrace(){if(watch!==null||!confirm('¿Borrar la pista y avisos de esta ruta de este navegador?'))return;pauseGPS();r.trace=[];r.events=[];gps=null;persistGPS();seekGPS(-1)}
+function seekGPS(i){if(!admin())return;replay=i;let m=$('atlas');if(!m)return;m.view=null;delete m.dataset.sig;draw()}
+function playback(){if(!admin())return;if(player){pauseGPS();draw();return}if(replay<0||replay>=logGPS().length-1)seekGPS(0);player=setInterval(()=>{if(!$('atlas')||replay>=logGPS().length-2)pauseGPS();if(replay<logGPS().length-1)seekGPS(replay+1)},350);draw()}
+function eraseTrace(){if(!admin()||watch!==null||!confirm('¿Borrar la pista y avisos de esta ruta de este navegador?'))return;pauseGPS();r.trace=[];r.events=[];gps=null;persistGPS();seekGPS(-1)}
 function gpsPanel(){
 let panel=$('gpsPanel');if(!panel)return
 let a=logGPS(),last=a.at(-1),v=a[replay]||last,tel=(staff.find(x=>x.who===r.who)?.phone||'').replace(/[^+0-9]/g,''),e=alertsGPS().at(-1)
-panel.innerHTML='<b>'+(failed?'No se pudo guardar · almacenamiento lleno':watch===null?'Grabación detenida':!last||last[2]<sessionStart?'Buscando señal GPS':Date.now()-last[2]>=60000?'Sin señal reciente':'● Grabando GPS')+'</b><small>Último dato recibido · '+clockGPS(last?.[2])+' · '+a.length+' posiciones</small>'+(e?'<p style="color:#ffd193">'+esc(e.msg)+' · Aviso '+clockGPS(e.at)+'<br>Último dato anterior · '+clockGPS(e.last)+'</p>':'')+(admin()&&tel?'<a style="color:#90d6ff" href="tel:'+tel+'">Llamar a '+esc(r.who)+'</a>':'')+(v?'<small>'+clockGPS(v[3])+' · '+v[0].toFixed(5)+', '+v[1].toFixed(5)+' · ±'+v[4]+' m</small><input type="range" aria-label="Posición de la grabación" min="0" max="'+(a.length-1)+'" value="'+(replay<0?a.length-1:replay)+'" onchange="pauseGPS();seekGPS(+this.value)"><button onclick="playback()">'+(player?'Pausar':'Reproducir pista')+'</button> <button onclick="pauseGPS();seekGPS(-1)">Última posición</button>':'')+(admin()&&watch===null&&a.length?'<button onclick="eraseTrace()">Borrar pista</button>':'')+(alertsGPS().length?'<button onclick="eventList()">Ver avisos</button>':'')
+let statusText=failed?'No se pudo guardar · almacenamiento lleno':watch===null?'Grabación detenida':!last||last[2]<sessionStart?'Buscando señal GPS':Date.now()-last[2]>=60000?'Sin señal reciente':'● Grabando GPS'
+if(!admin()){
+panel.innerHTML='<b>'+statusText+'</b><small>Último dato recibido · '+clockGPS(last?.[2])+' · '+a.length+' posiciones</small>'+(v?'<small>'+clockGPS(v[3])+' · '+v[0].toFixed(5)+', '+v[1].toFixed(5)+' · ±'+v[4]+' m</small>':'')
+return
 }
-function eventList(){pauseGPS();modal('<h2>Avisos GPS</h2>'+alertsGPS().slice().reverse().map(e=>'<p>'+esc(e.msg)+' · '+clockGPS(e.at)+'<small>Último dato anterior · '+clockGPS(e.last)+'</small>'+(e.i>=0?'<button onclick="document.getElementById(\'box\').close();seekGPS('+e.i+')">Ver punto</button>':'')+'</p>').join(''))}
+panel.innerHTML='<b>'+statusText+'</b><small>Último dato recibido · '+clockGPS(last?.[2])+' · '+a.length+' posiciones</small>'+(e?'<p style="color:#ffd193">'+esc(e.msg)+' · Aviso '+clockGPS(e.at)+'<br>Último dato anterior · '+clockGPS(e.last)+'</p>':'')+(tel?'<a style="color:#90d6ff" href="tel:'+tel+'">Llamar a '+esc(r.who)+'</a>':'')+(v?'<small>'+clockGPS(v[3])+' · '+v[0].toFixed(5)+', '+v[1].toFixed(5)+' · ±'+v[4]+' m</small><input type="range" aria-label="Posición de la grabación" min="0" max="'+(a.length-1)+'" value="'+(replay<0?a.length-1:replay)+'" onchange="pauseGPS();seekGPS(+this.value)"><button onclick="playback()">'+(player?'Pausar':'Reproducir pista')+'</button> <button onclick="pauseGPS();seekGPS(-1)">Última posición</button>':'')+(watch===null&&a.length?'<button onclick="eraseTrace()">Borrar pista</button>':'')+(alertsGPS().length?'<button onclick="eventList()">Ver avisos</button>':'')
+}
+function eventList(){if(!admin())return;pauseGPS();modal('<h2>Avisos GPS</h2>'+alertsGPS().slice().reverse().map(e=>'<p>'+esc(e.msg)+' · '+clockGPS(e.at)+'<small>Último dato anterior · '+clockGPS(e.last)+'</small>'+(e.i>=0?'<button onclick="document.getElementById(\'box\').close();seekGPS('+e.i+')">Ver punto</button>':'')+'</p>').join(''))}
 function toggle(){if(watch!==null){warningGPS('Ubicación desactivada en NEXO');stop();render();return}
-if(!navigator.geolocation||!confirm('¿Grabar la pista GPS de esta ruta en este navegador? Ambas vistas podrán reproducirla. Mantené NEXO visible. Podés detener la grabación.'))return
+if(!navigator.geolocation||!confirm('¿Grabar la pista GPS de esta ruta en este navegador? El administrador podrá reproducirla. Mantené NEXO visible. Podés detener la grabación.'))return
 let token=++session;sessionStart=Date.now()
 watch=navigator.geolocation.watchPosition(p=>{if(token===session&&watch!==null)receiveGPS(p)},e=>{if(token!==session)return;if(e.code===1){warningGPS('Permiso de ubicación denegado o retirado');stop();render()}else{checkGPS();draw()}},{enableHighAccuracy:true,maximumAge:0,timeout:25000});render()}
 addEventListener('pagehide',stop)
@@ -190,9 +263,9 @@ let el=$('atlas');if(!el)return
 let o=find(+el.dataset.id);if(!o)return
 let a=fleet(o),g=a.map(x=>x.gps).filter(x=>x&&Date.now()-x.at<60000).sort((x,y)=>y.at-x.at)[0],h=g&&[g.lat,g.lon],c=coords(o),w=el.clientWidth
 $('signal').textContent=(g?'GPS · '+new Date(g.at).toLocaleTimeString():'Sin GPS reciente')+(c?'':' · Falta ubicación del destino')
-if(el.shift)return;if(!el.moveMap)enableMap(el);let signature=[!!road,replay,logGPS().length,el.view,chosen,w,g?.at,o.id].join(':');if(el.dataset.sig===signature)return;el.dataset.sig=signature
+if(el.shift)return;if(!el.moveMap)enableMap(el);let signature=[admin(),!!road,replay,logGPS().length,el.view,chosen,w,g?.at,o.id].join(':');if(el.dataset.sig===signature)return;el.dataset.sig=signature
 if(!c&&!g){el.innerHTML='<p class="pad">Ubicación pendiente.</p>';return}
-let trace=logGPS(),track=replay<0?trace:trace.slice(0,replay+1),lastPoint=track.at(-1);let points=a.map(coords).filter(Boolean);if(h)points.push(h);if(lastPoint)points.push(lastPoint)
+let trace=admin()?logGPS():[],track=replay<0?trace:trace.slice(0,replay+1),lastPoint=track.at(-1);let points=a.map(coords).filter(Boolean);if(h)points.push(h);if(lastPoint)points.push(lastPoint)
 let z=chosen&&c?15:16,project=([lat,lon])=>[(lon+180)/360*256*2**z,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*256*2**z]
 let center=c||h,xy=p=>project(p).map((v,i)=>Math.round(v-project(center)[i]+(i?145:w/2)))
 while(z>1&&(chosen?[c,h].filter(Boolean):points).some(p=>{let [x,y]=xy(p);return x<24||x>w-24||y<28||y>262}))z--
@@ -216,14 +289,5 @@ if(h&&replay<0)pin(h,'👤','#bdeaff','profile('+o.id+')','Conductor')
 el.innerHTML='<div style="position:absolute;inset:0">'+out+'</div><div style="position:absolute;right:7px;top:7px;display:grid;gap:5px"><button aria-label="Acercar mapa" onclick="this.closest(\'#atlas\').moveMap(1)">＋</button><button aria-label="Alejar mapa" onclick="this.closest(\'#atlas\').moveMap(-1)">−</button></div><button style="position:absolute;left:6px;top:6px;padding:7px" onclick="pick(0)">Toda la ruta</button><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="position:absolute;bottom:0;right:0;background:white;color:#234;padding:3px;font-size:11px">© OpenStreetMap</a>'
 }
 addEventListener('resize',draw)
-render();startLocation();setInterval(draw,5000)
+enterApp();setInterval(draw,5000)
 </script></html>
-
-
-
-
-
-
-
-
-
