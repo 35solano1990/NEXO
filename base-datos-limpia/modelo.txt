@@ -1,0 +1,46 @@
+[servicios]
+Agencias~cod_agencia:decimal(2,0)!|Nom_agencia:varchar(20)!~cod_agencia~~~
+agencias_region~cod_agencia:decimal(2,0)!|cod_region:int!~cod_agencia~cod_region:Regiones:idRegion,cod_agencia:Agencias:cod_agencia~~
+clientes2~cta_cte:decimal(8,0)!|nom_usuario:varchar(50)!|dir_usuario:varchar(95)!|cod_agencia:decimal(2,0)!|cod_tipo_usua:decimal(2,0)!|cod_uso_local:decimal(2,0)!~cta_cte~cod_agencia:Agencias:cod_agencia,cod_agencia:agencias_region:cod_agencia,cod_tipo_usua:tipo_usua2:cod_tipo,cod_uso_local:USOS_DE_LOCAL:COD_USO~~
+conceptos~idconcepto:decimal(3,0)!|cod_rebaja:numeric(3,0)|descripcion:varchar(50)|cod_iva:numeric(1,0)!~idconcepto~~~
+Cuenta_Corriente~idcargo:int!+|cta_cte:decimal(8,0)!|ano_facturac:decimal(4,0)!|mes_facturac:decimal(2,0)!|cod_cargo:decimal(3,0)!|tip_registro:decimal(1,0)!|cod_est_cta:decimal(1,0)!|val_cargo:decimal(9,2)!|val_iva:decimal(9,2)|fec_vencim:timestamp|fec_cargo:timestamp|Saldo:decimal(9,2)!~idcargo~cta_cte:clientes2:cta_cte,cod_cargo:conceptos:idconcepto~Saldo=0~
+Cuenta_pagada~idpago:int!+|cta_cte:decimal(8,0)!|ano_facturac:decimal(4,0)!|mes_facturac:decimal(2,0)!|cod_cargo:decimal(3,0)!|tip_registro:decimal(1,0)!|cod_est_cta:decimal(1,0)!|val_cargo:decimal(9,2)!|val_iva:decimal(9,2)|fec_vencim:timestamp|fec_cargo:timestamp|fec_pago:timestamp~idpago~cta_cte:clientes2:cta_cte,cod_cargo:conceptos:idconcepto~~
+lec_historico_amss~cta_cte:decimal(8,0)!|ano_facturac:decimal(4,0)!|mes_facturac:decimal(2,0)!|lec_actual:decimal(8,0)|cod_lector:char(4)|fec_servicio:char(10)|cod_digitador:char(4)|act_consumo:decimal(6,0)|fac_consumo:decimal(6,0)|cla_consumo:decimal(2,0)|est_servicio:char(1)|est_medidor:char(1)|tip_consumo:char(1)|cod_obs1:char(3)|cod_obs2:char(3)|num_medidor:decimal(11,0)|otro:char(10)~cta_cte,ano_facturac,mes_facturac~cta_cte:clientes2:cta_cte~~
+morosos~cuenta:decimal(8,0)!|saldo:decimal(8,2)!|rangoMora:int!~cuenta~cuenta:clientes2:cta_cte,rangoMora:rangosMora:idrango~~
+rangosMora~idrango:int!|diaInicial:int|diaFinal:int|Descripción:varchar(20)!~idrango~~~
+Regiones~idRegion:int!|NombreRegion:varchar(30)!~idRegion~~~
+tipo_usua2~cod_tipo:decimal(2,0)!|descripcion:varchar(25)~cod_tipo~~~
+USOS_DE_LOCAL~COD_USO:decimal(2,0)!|DESCRIPCION:varchar(40)!~COD_USO~~~
+[northwind]
+CustomerDemographics~CustomerTypeID:char(10)!|CustomerDesc:text~CustomerTypeID~~~
+Region~RegionID:int!|RegionDescription:char(50)!~RegionID~~~
+Employees~EmployeeID:int!+|LastName:varchar(20)!|FirstName:varchar(10)!|Title:varchar(30)|TitleOfCourtesy:varchar(25)|BirthDate:timestamp|HireDate:timestamp|Address:varchar(60)|City:varchar(15)|Region:varchar(15)|PostalCode:varchar(10)|Country:varchar(15)|HomePhone:varchar(24)|Extension:varchar(4)|Photo:bytea|Notes:text|ReportsTo:int|PhotoPath:varchar(255)~EmployeeID~ReportsTo:Employees:EmployeeID~~"BirthDate" < CURRENT_DATE
+Categories~CategoryID:int!+|CategoryName:varchar(15)!|Description:text|Picture:bytea~CategoryID~~~
+Customers~CustomerID:char(5)!|CompanyName:varchar(40)!|ContactName:varchar(30)|ContactTitle:varchar(30)|Address:varchar(60)|City:varchar(15)|Region:varchar(15)|PostalCode:varchar(10)|Country:varchar(15)|Phone:varchar(24)|Fax:varchar(24)~CustomerID~~~
+Shippers~ShipperID:int!+|CompanyName:varchar(40)!|Phone:varchar(24)~ShipperID~~~
+Suppliers~SupplierID:int!+|CompanyName:varchar(40)!|ContactName:varchar(30)|ContactTitle:varchar(30)|Address:varchar(60)|City:varchar(15)|Region:varchar(15)|PostalCode:varchar(10)|Country:varchar(15)|Phone:varchar(24)|Fax:varchar(24)|HomePage:text~SupplierID~~~
+Orders~OrderID:int!+|CustomerID:char(5)|EmployeeID:int|OrderDate:timestamp|RequiredDate:timestamp|ShippedDate:timestamp|ShipVia:int|Freight:numeric(19,4)|ShipName:varchar(40)|ShipAddress:varchar(60)|ShipCity:varchar(15)|ShipRegion:varchar(15)|ShipPostalCode:varchar(10)|ShipCountry:varchar(15)~OrderID~CustomerID:Customers:CustomerID,EmployeeID:Employees:EmployeeID,ShipVia:Shippers:ShipperID~Freight=0~
+Products~ProductID:int!+|ProductName:varchar(40)!|SupplierID:int|CategoryID:int|QuantityPerUnit:varchar(20)|UnitPrice:numeric(19,4)|UnitsInStock:smallint|UnitsOnOrder:smallint|ReorderLevel:smallint|Discontinued:boolean!~ProductID~CategoryID:Categories:CategoryID,SupplierID:Suppliers:SupplierID~UnitPrice=0,UnitsInStock=0,UnitsOnOrder=0,ReorderLevel=0,Discontinued=false~"UnitPrice" >= 0|"ReorderLevel" >= 0|"UnitsInStock" >= 0|"UnitsOnOrder" >= 0
+Order Details~OrderID:int!|ProductID:int!|UnitPrice:numeric(19,4)!|Quantity:smallint!|Discount:real!~OrderID,ProductID~OrderID:Orders:OrderID,ProductID:Products:ProductID~UnitPrice=0,Quantity=1,Discount=0~"Discount" BETWEEN 0 AND 1|"Quantity" > 0|"UnitPrice" >= 0
+CustomerCustomerDemo~CustomerID:char(5)!|CustomerTypeID:char(10)!~CustomerID,CustomerTypeID~CustomerTypeID:CustomerDemographics:CustomerTypeID,CustomerID:Customers:CustomerID~~
+Territories~TerritoryID:varchar(20)!|TerritoryDescription:char(50)!|RegionID:int!~TerritoryID~RegionID:Region:RegionID~~
+EmployeeTerritories~EmployeeID:int!|TerritoryID:varchar(20)!~EmployeeID,TerritoryID~EmployeeID:Employees:EmployeeID,TerritoryID:Territories:TerritoryID~~
+[sucursales]
+address~address_id:smallint!|address:varchar(50)!|address2:varchar(50)|district:varchar(20)!|city_id:smallint!|postal_code:varchar(10)|phone:varchar(20)!|last_update:timestamp~address_id~city_id:city:city_id~~
+city~city_id:smallint!|city:varchar(50)!|country_id:smallint!|last_update:timestamp~city_id~country_id:country:country_id~~
+country~country_id:smallint!|country:varchar(50)!|last_update:timestamp~country_id~~~
+customer~customer_id:smallint!|store_id:smallint!|first_name:varchar(45)!|last_name:varchar(45)!|email:varchar(50)|address_id:smallint!|active:boolean!|create_date:timestamp!|last_update:timestamp~customer_id~address_id:address:address_id,store_id:store:store_id~~
+staff~staff_id:smallint!|first_name:varchar(45)!|last_name:varchar(45)!|address_id:smallint!|picture:bytea|email:varchar(50)|store_id:smallint!|active:boolean!|username:varchar(16)!|password_hash:text|last_update:timestamp!~staff_id~address_id:address:address_id,store_id:store:store_id~~
+store~store_id:smallint!|manager_staff_id:smallint!|address_id:smallint!|last_update:timestamp!~store_id~address_id:address:address_id,manager_staff_id:staff:staff_id~~
+[viajes]
+Agencia~IdAgencia:int!+|Nombre:varchar(30)!|Direccion:varchar(50)!|Telefono:varchar(8)!|Descripcion:varchar(25)!~IdAgencia~~~
+Origen~IdOrigen:int!|Descripcion:varchar(50)~IdOrigen~~~
+Destino~IdDestino:int!+|Descripcion:varchar(50)!~IdDestino~~~
+Vuelo~Id_Vuelo:int!|N_Vuelo:int|IdOrigen:int|Id_Description:int|Precio_Vuelo:numeric(12,2)~Id_Vuelo~IdOrigen:Origen:IdOrigen~~
+Viajes~IdViajes:int!+|IdDestino:int|Fecha_Salida:date|Fecha_Entrada:date|Precio_Viajes:numeric(12,2)|Id_Vuelo:int~IdViajes~IdDestino:Destino:IdDestino,Id_Vuelo:Vuelo:Id_Vuelo~~"Fecha_Entrada" >= "Fecha_Salida"
+Transporte~IdTransporte:varchar(30)!|TipodeTransporte:varchar(25)|Cantidad_Pasajeros:int|Precio_Transporte:numeric(12,2)|IdConductor:varchar(50)|Placa:varchar(15)~IdTransporte~~~"Cantidad_Pasajeros" >= 0
+Cliente~IdCliente:int!+|Nombre:varchar(25)|Apellido:varchar(25)|Fecha_Nac:date|Direccion:varchar(80)|Telefono:varchar(8)|Correo:varchar(254)|DUI:varchar(9)!|Sexo:char(1)|Edad:int~IdCliente~~~"Edad" >= 0
+[conta]
+empleado~Idempleado:int!+|nombre:varchar(60)!|direccion:varchar(90)!|DUI:varchar(9)~Idempleado~~~
+[tareas]
+task~id:int!+|title:varchar(255)!|description:text|created_at:timestamp~id~~created_at=CURRENT_TIMESTAMP~
