@@ -8,7 +8,7 @@ test('coordinates and pasted map URLs; reject invalid coordinates',()=>{
  assert.equal(n.pair('https://www.openstreetmap.org/#map=15/13.7/-89.2').lat,13.7);
  assert.equal(n.pair('95,-89'),null);
  assert.equal(n.pair('not coordinates'),null);
- assert.equal(n.norm('San Salvádor / Col. Centro'),'san salvador col centro');
+ assert.equal(n.norm('San Salvádor / Col. Centro'),'san salvador col centro');assert.equal(n.distanceKm([13.7,-89.2],[13.7,-89.2]),0);assert.ok(n.distanceKm([0,0],[1,0])>111&&n.distanceKm([0,0],[1,0])<112);
 });
 test('Geoapify primary, Photon fallback, country preference and result validation',async()=>{
  const calls=[];global.NEXO_GEO_CONFIG={geoapifyKey:'fixture'};

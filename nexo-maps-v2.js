@@ -59,6 +59,7 @@ const tileDefs={
  satellite:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','Tiles &copy; Esri, Maxar, Earthstar Geographics, GIS User Community',19],
  topo:['https://tile.opentopomap.org/{z}/{x}/{y}.png','Map data &copy; OpenStreetMap, SRTM | Style &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC BY-SA)',17]
 };
+function distanceKm(a,b){const rad=x=>x*Math.PI/180,dlat=rad(b[0]-a[0]),dlng=rad(b[1]-a[1]),u=Math.sin(dlat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dlng/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,u))))}
 function controlsFor(map,options={}){
  if(controls.has(map))return controls.get(map);
  const L=global.L,container=map.getContainer();container.classList.add('nexo-map-v2');
@@ -84,7 +85,8 @@ function controlsFor(map,options={}){
    for(const p of points){if(previous&&(p.session_id!==previous.session_id||Date.parse(p.recorded_at)-Date.parse(previous.recorded_at)>120000)){segments.push(segment);segment=[]}segment.push([p.lat,p.lng]);previous=p}if(segment.length)segments.push(segment);
    for(const s of segments){if(s.length>1)L.polyline(s,{color:'#0d9564',weight:5,opacity:.9}).addTo(trackLayer);else L.circleMarker(s[0],{radius:5,color:'#0d9564'}).addTo(trackLayer)}
    if(!map.hasLayer(trackLayer))trackLayer.addTo(map);
-   say(points.length?'Track GPS registrado · '+points.length+' muestras':'Sin recorrido registrado para esta ruta.');
+   const km=segments.reduce((total,s)=>total+s.slice(1).reduce((sum,p,i)=>sum+distanceKm(s[i],p),0),0);
+   say(points.length?'Track GPS registrado · '+points.length+' muestras · '+km.toFixed(2)+' km aprox.':'Sin recorrido registrado para esta ruta.');
   }catch(err){if(!dead&&token===trackToken&&trackOn){clearTrack();say('Track no disponible. Revisa la conexión o la instalación de Supabase.')}} 
  }
  function toggleTrack(){trackOn=!trackOn;trackBtn.setAttribute('aria-pressed',String(trackOn));if(trackOn){say('Consultando Track GPS…');redrawTrack()}else{++trackToken;clearTrack();say('')}}
@@ -94,7 +96,7 @@ function controlsFor(map,options={}){
   const buttons=document.createElement('div');buttons.className='nexo-map-buttons';
   for(const [k,t] of [['street','Calles'],['satellite','Satélite'],['topo','Relieve']]){btns[k]=button(t,'Vista '+t,()=>setLayer(k));buttons.append(btns[k])}
   if(options.track){trackBtn=button('Track','Mostrar u ocultar recorrido GPS',toggleTrack);trackBtn.setAttribute('aria-pressed','false');buttons.append(trackBtn)}
-  if(options.center)buttons.append(button(options.centerLabel||'Centrar','Centrar mapa',()=>options.center(map)));
+  if(options.center)buttons.append(button(options.centerLabel||'Centrar','Centrar mapa',()=>options.center(map)));if(options.navigate)buttons.append(button('Cómo llegar','Calcular ruta al próximo destino',()=>options.navigate(map)));
   expandBtn=button('Ampliar','Ampliar o reducir solamente el mapa',expand);expandBtn.setAttribute('aria-pressed','false');buttons.append(expandBtn);
   notice=document.createElement('div');notice.className='nexo-map-notice';notice.setAttribute('role','status');notice.hidden=true;bar.append(buttons,notice);return bar};
  control.addTo(map);setLayer(options.layer||'street');
@@ -106,5 +108,5 @@ function controlsFor(map,options={}){
  controls.set(map,api);resize();return api;
 }
 function geolocate(map,status=()=>{}){if(!navigator.geolocation){status('GPS no disponible');return}navigator.geolocation.getCurrentPosition(p=>{if(!map.getContainer().isConnected)return;map.setView([p.coords.latitude,p.coords.longitude],17);status('Ubicación centrada')},()=>status('Autoriza el GPS en tu navegador.'),{enableHighAccuracy:true,timeout:15000,maximumAge:5000})}
-global.NexoMaps=Object.freeze({valid,norm,pair,search,autocomplete,controls:controlsFor,geolocate});
+global.NexoMaps=Object.freeze({valid,norm,pair,search,autocomplete,distanceKm,controls:controlsFor,geolocate});
 })(globalThis);

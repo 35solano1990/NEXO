@@ -60,7 +60,7 @@ los GPS de un teléfono pueden falsearse. Solo se muestra el historial de
 30 días y hasta las 2,500 muestras más recientes por ruta. El historial no está
 disponible para cuentas anónimas ni otros administradores. Los puntos se
 separan por sesión o pausas de más de dos minutos, sin dibujar trayectos no medidos.
-La distancia real no se infiere de una línea recta entre paradas. Los navegadores
+La distancia aproximada suma los segmentos de GPS medidos, sin unir pausas; no es una medición exacta ni una distancia por calles. Los navegadores
 pueden suspender la página o el GPS en segundo plano: no promete seguimiento
 cuando la aplicación está cerrada. 
 
