@@ -1,0 +1,15 @@
+.nexo-map-v2{isolation:isolate;touch-action:pan-x pan-y;background:#d9e2e7!important;border:1px solid #71879b;border-radius:12px;min-height:280px}
+.nexo-map-v2 .leaflet-top.leaflet-right{max-width:calc(100% - 58px)}
+.nexo-map-controls{max-width:100%;background:#13263a;border:1px solid #879bad;border-radius:10px;padding:5px;box-shadow:0 2px 9px #0005;color:#fff}
+.nexo-map-buttons{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.nexo-map-buttons button{font:600 12px/1.2 system-ui,sans-serif;color:#f4f8ff;background:#243c55;border:1px solid #44617d;border-radius:6px;padding:7px 9px;min-height:34px;white-space:nowrap}
+.nexo-map-buttons button[aria-pressed=true]{background:#75d9c1;color:#102035;border-color:#75d9c1}
+.nexo-map-buttons button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.nexo-map-notice{max-width:260px;font:12px/1.35 system-ui,sans-serif;padding:7px 5px 2px;color:#fff;overflow-wrap:anywhere}
+.nexo-map-v2 .leaflet-control-attribution{max-width:calc(100vw - 32px);white-space:normal;font-size:10px}
+.nexo-map-v2.nexo-map-expanded{position:fixed!important;inset:8px!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;z-index:10000!important;margin:0!important}
+.nexo-map-v2 .leaflet-popup-content{color:#172d42}
+@media(max-width:480px){.nexo-map-buttons button{padding:7px 6px;font-size:11px}.nexo-map-controls{max-width:calc(100vw - 108px)}.nexo-map-v2{min-height:320px}}
+/* Avoid generic input/select display declarations revealing hidden controls. */
+[hidden]{display:none!important}
+.nexo-map-v2 .leaflet-top.leaflet-left{z-index:1001}
