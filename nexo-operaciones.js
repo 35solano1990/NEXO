@@ -164,8 +164,8 @@ function bindPicker(el){
  const territory=window.NexoTerritory?.bind(el.closest('form'));
  const f=s=>el.querySelector(s),lat=f('.locLat'),lng=f('.locLng'),name=f('.locName'),pane=f('.locPane'),st=f('.locStatus'),out=f('.locResults'),input=f('.locQuery'),btn=f('.locSearch'),areaBtn=f('.locArea'),confirmBtn=f('.locConfirm');
  let m=null,layer=null,mark=null,resultLayer=null,request=0;
- window.NexoGoogle?.attach(pane,{getQuery:()=>input.value,getContext:()=>{const form=el.closest('form');return [form?.elements?.district?.value||form?.elements?.mun?.value,form?.elements?.dept?.value==='Fuera de El Salvador'?'':form?.elements?.dept?.value].filter(Boolean).join(', ')},isWorld:()=>f('.locRegion').value==='world',getPins:()=>lat.value!==''&&lng.value!==''&&valid(Number(lat.value),Number(lng.value))?[{id:'point',lat:Number(lat.value),lng:Number(lng.value),title:name?.value||'Punto de NEXO',label:'P'}]:[],onClose:()=>m?.invalidateSize()});
- const options=(area=null)=>{const form=el.closest('form'),context=[form?.elements?.district?.value||form?.elements?.mun?.value,form?.elements?.dept?.value==='Fuera de El Salvador'?'':form?.elements?.dept?.value].filter(Boolean).join(', ');return {region:f('.locRegion').value,context,area,saved:clients}};
+ window.NexoGoogle?.attach(pane,{searchMode:true,getTerritory:()=>territory?.read(),getQuery:()=>input.value,getContext:()=>{const form=el.closest('form');return [form?.elements?.district?.value||form?.elements?.mun?.value,form?.elements?.dept?.value==='Fuera de El Salvador'?'':form?.elements?.dept?.value].filter(Boolean).join(', ')},isWorld:()=>f('.locRegion').value==='world',getPins:()=>lat.value!==''&&lng.value!==''&&valid(Number(lat.value),Number(lng.value))?[{id:'point',lat:Number(lat.value),lng:Number(lng.value),title:name?.value||'Punto de NEXO',label:'P'}]:[],onClose:()=>m?.invalidateSize()});
+ const options=(area=null)=>{const form=el.closest('form'),context=[form?.elements?.district?.value||form?.elements?.mun?.value,form?.elements?.dept?.value==='Fuera de El Salvador'?'':form?.elements?.dept?.value].filter(Boolean).join(', ');return {region:f('.locRegion').value,context,territory:territory?.read(),area,saved:clients}};
  function marker(y,x){if(!m)return;if(mark)mark.setLatLng([y,x]);else mark=L.marker([y,x],{draggable:true}).addTo(m).on('dragend',()=>{const p=mark.getLatLng();choose(p.lat,p.lng)})}
  function choose(y,x,n){if(!valid(y,x))return;lat.value=y.toFixed(7);lng.value=x.toFixed(7);if(name&&n&&!name.value.trim())name.value=n;show(y,x);confirmBtn.hidden=true;st.textContent='Punto confirmado. Verifica el acceso antes de guardar.'}
  function show(y=NaN,x=NaN,approx=false){
@@ -185,7 +185,7 @@ function bindPicker(el){
  }
  function results(rows,showPins=false){
   out.replaceChildren();if(showPins){show();clearPins();if(m&&rows.length)resultLayer=L.layerGroup().addTo(m)}
-  rows.forEach((p,i)=>{const b=document.createElement('button');b.type='button';const title=document.createElement('strong');title.textContent=(i+1)+'. '+p.name;const small=document.createElement('small');small.textContent=[p.address,p.partial?'Coincidencia parcial':p.approx?'Referencia aproximada':'Punto guardado o coordenadas',p.source].filter(Boolean).join(' · ');b.append(title,small);b.onclick=()=>apply(p);out.append(b);if(showPins&&resultLayer)L.circleMarker([p.lat,p.lng],{radius:10,color:'#fff',weight:2,fillColor:'#e59a27',fillOpacity:1}).addTo(resultLayer).bindTooltip(String(i+1),{permanent:true,direction:'center',className:'nexo-search-pin'}).on('click',()=>apply(p))});
+  rows.forEach((p,i)=>{const b=document.createElement('button');b.type='button';const title=document.createElement('strong');title.textContent=(i+1)+'. '+p.name;const small=document.createElement('small');small.textContent=[p.address,p.matchLabel||(p.partial?'Coincidencia parcial':p.approx?'Referencia aproximada':'Punto guardado o coordenadas'),p.source].filter(Boolean).join(' · ');b.append(title,small);b.onclick=()=>apply(p);out.append(b);if(showPins&&resultLayer)L.circleMarker([p.lat,p.lng],{radius:10,color:'#fff',weight:2,fillColor:'#e59a27',fillOpacity:1}).addTo(resultLayer).bindTooltip(String(i+1),{permanent:true,direction:'center',className:'nexo-search-pin'}).on('click',()=>apply(p))});
   if(showPins&&m&&rows.length)m.fitBounds(rows.map(p=>[p.lat,p.lng]),{padding:[28,28],maxZoom:17});
  }
  function area(){if(!m)return null;const b=m.getBounds();return [b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]}
@@ -196,14 +196,14 @@ function bindPicker(el){
   try{const data=await NexoSearch.search(query,options(inArea?area():null));if(!el.isConnected||token!==request)return;
    if(data.link){st.textContent='El enlace no incluye coordenadas. Pega un enlace completo o las coordenadas del lugar.';return}
    if(data.direct&&data.rows[0]){apply(data.rows[0]);return}
-   results(data.rows,true);st.textContent=data.rows.length?data.rows.length+' resultado(s). Selecciona el lugar en la lista o en el mapa.':data.failed?'El proveedor no respondió. Busca en clientes, pega coordenadas o marca el mapa.':'No se encontraron coincidencias. Agrega el distrito, busca en otra zona o marca el punto.';
+   results(data.rows,true);st.textContent=data.rows.length?data.rows.length+' resultado(s) compatibles con la zona. Confirma el negocio y el acceso.':data.failed?'El proveedor no respondió. Busca en clientes, pega coordenadas o marca el mapa.':'No hay coincidencias verificables para la zona. Revisa el distrito, prueba Buscar con Google Maps o marca el punto.';
   }catch{if(el.isConnected&&token===request)st.textContent='No se pudo completar la búsqueda. El mapa sigue disponible.'}
   finally{if(el.isConnected&&token===request){btn.disabled=false;areaBtn.disabled=false}}
  }
  btn.onclick=()=>search();areaBtn.onclick=()=>{show();search(true)};
  f('.locSaved').onclick=()=>{request++;btn.disabled=false;areaBtn.disabled=false;const query=input.value.trim();const rows=window.NexoSearch?NexoSearch.localRows(query,options()).filter(p=>p.source==='Lugar guardado en NEXO'):[];results(rows,true);st.textContent=rows.length?'Selecciona un cliente registrado.':'No hay coincidencias en tus clientes registrados.'};
  input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();if(!btn.disabled)search()}});
- input.addEventListener('input',()=>{request++;btn.disabled=false;areaBtn.disabled=false;clearPins();const v=input.value.trim(),rows=v.length>=3&&window.NexoSearch?NexoSearch.localRows(v,options()):[];results(rows);st.textContent=rows.length?'Sugerencias de NEXO. Selecciona o pulsa Buscar.':'Escribe un negocio, distrito, dirección o coordenadas.'});
+ input.addEventListener('input',()=>{request++;btn.disabled=false;areaBtn.disabled=false;clearPins();const v=input.value.trim(),rows=v.length>=3&&window.NexoSearch?NexoSearch.localRows(v,{...options(),suggest:true}):[];results(rows);st.textContent=rows.length?'Sugerencias de NEXO. Selecciona o pulsa Buscar.':'Escribe un negocio, distrito, dirección o coordenadas.'});
  f('.locMap').onclick=()=>show(lat.value?Number(lat.value):NaN,lng.value?Number(lng.value):NaN);
  f('.locLayer').onchange=()=>{if(!m){show();return}m.removeLayer(layer);layer=mapTiles(f('.locLayer').value).addTo(m)};
  confirmBtn.onclick=()=>{if(mark){const p=mark.getLatLng();choose(p.lat,p.lng)}};
