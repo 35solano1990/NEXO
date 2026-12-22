@@ -6,33 +6,89 @@ const known=[
  {name:'Plaza Mundo Apopa',address:'Km 12, carretera Troncal del Norte, Apopa, San Salvador, El Salvador',lat:13.79034,lng:-89.17632,department:'San Salvador',municipality:'San Salvador Oeste',district:'Apopa',country:'El Salvador',countrycode:'SV',approx:true,source:'Referencia del centro comercial · OpenStreetMap (way 1113762914)',sourceUrl:'https://mapcarta.com/es/W1113762914',aliases:'plazamundo apopa centro comercial plaza mundo apopa',local:true},
  {name:'Banco Promerica · Plaza Mundo Apopa',address:'Local 43, nivel 1, Plaza Mundo Apopa, Km 12 carretera Troncal del Norte, Apopa, San Salvador, El Salvador',lat:13.79034,lng:-89.17632,department:'San Salvador',municipality:'San Salvador Oeste',district:'Apopa',country:'El Salvador',countrycode:'SV',approx:true,source:'Agencia documentada por Banco Promerica · punto de referencia del centro comercial',sourceUrl:'https://promerica.com.sv/media/591284/apertura-de-agencia-plaza-mundo-apopa.pdf',aliases:'banco promerica agencia plaza mundo apopa promerica apopa',local:true}
 ];
-const regionNames=['apopa','soyapango','ilopango','tonacatepeque','mejicanos','ayutuxtepeque','san martin','san marcos','delgado','ciudad delgado','cuscatancingo','santa tecla','antiguo cuscatlan','nejapa','aguilares','guazapa','quezaltepeque','san salvador','santa ana','san miguel','sonsonate','ahuachapan','la union','zacatecoluca','cojutepeque','chalatenango','usulutan','sensuntepeque','san vicente','san francisco gotera','la libertad','santiago texacuangos','panchimalco','santo tomas','comasagua','colon','lourdes','zaragoza','san jose villanueva','san juan opico','san luis talpa','oratorio de concepcion','san pedro perulapan'];
-function normalize(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bplaza\s*mundo\b/g,'plaza mundo').replace(/\bbanco\s*promerica\b/g,'banco promerica').replace(/\bav\.?\s+/g,'avenida ').replace(/\bcol\.?\s+/g,'colonia ').replace(/\bblvd\.?\s+/g,'bulevar ').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/g,' ').trim()}
-const tokens=s=>normalize(s).replace(/\bel salvador\b/g,'').split(' ').filter(x=>x&&!['de','del','la','el','los','las','en','y','al'].includes(x));
-const hasPhrase=(s,p)=>(' '+s+' ').includes(' '+p+' ');
+
+function normalize(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bplaza\s*mundo\b/g,'plaza mundo').replace(/\bbanco\s*promerica\b/g,'banco promerica').replace(/\bplasa\s+mundo\b/g,'plaza mundo').replace(/\bpromerika\b/g,'promerica').replace(/\bav\.?\s+/g,'avenida ').replace(/\bcol\.?\s+/g,'colonia ').replace(/\bblvd\.?\s+/g,'bulevar ').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/g,' ').trim()}
+const tokens=s=>[...new Set(normalize(s).replace(/\bel salvador\b/g,'').split(' ').filter(x=>x&&!['de','del','la','el','los','las','en','y','al'].includes(x)))];
+const hasPhrase=(s,p)=>!!p&&(' '+s+' ').includes(' '+p+' ');
 const valid=(lat,lng)=>Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180;
 const inBox=(p,b)=>!b||(p.lng>=b[0]&&p.lat>=b[1]&&p.lng<=b[2]&&p.lat<=b[3]);
-function isSV(p){const code=String(p.countrycode||'').toUpperCase();return (code==='SV'||(!code&&normalize(p.country)==='el salvador'))&&inBox(p,SV_BOX)}
-function normalizeSaved(p){const lat=Number(p.lat),lng=Number(p.lng);if(p.lat==null||p.lng==null||!valid(lat,lng))return null;const department=p.department||p.dept||'',district=p.district||'',municipality=p.municipality||p.mun||'';return {name:String(p.name||'Lugar guardado'),address:p.address||[district,municipality,department].filter(Boolean).join(', '),lat,lng,department,municipality,district,country:department==='Fuera de El Salvador'?'':'El Salvador',countrycode:department==='Fuera de El Salvador'?'':'SV',source:'Lugar guardado en NEXO',local:true,approx:false}}
-function fields(row){return normalize([row.name,row.address,row.department,row.municipality,row.district,row.country,row.aliases].filter(Boolean).join(' '))}
-function localityRequirements(query){const n=normalize(query),all=regionNames.filter(x=>hasPhrase(n,x));return all.filter(x=>!all.some(y=>y!==x&&hasPhrase(y,x)))}
-function rankRows(rows,query,{region='sv',area=null,partial=false,context=''}={}){
- const n=normalize(query),t=tokens(query),localities=localityRequirements(query).length?localityRequirements(query):localityRequirements(context);
- if(!t.length)return [];
- const seen=new Set(),ranked=[];
- for(const row of rows){if(!row||!valid(row.lat,row.lng)||!inBox(row,area)||(region==='sv'&&!isSV(row)))continue;
-  const text=fields(row),title=normalize(row.name);
-  if(localities.some(x=>!hasPhrase(text,x)))continue;
-  const missing=t.filter(x=>!hasPhrase(text,x)),matched=t.length-missing.length;
-  if(missing.length&&(!partial||matched<2||matched/t.length<0.6))continue;
-  const full=!missing.length,exact=title===n,phrase=hasPhrase(title,n);
-  const score=(full?100:0)+(exact?80:phrase?40:0)+t.filter(x=>hasPhrase(title,x)).length*8+(row.local?4:0)+matched*3;
-  const key=title+'|'+row.lat.toFixed(4)+'|'+row.lng.toFixed(4);if(seen.has(key))continue;seen.add(key);
-  ranked.push({...row,approx:row.approx||!full,partial:!full,score});
+function isSV(p){const code=String(p.countrycode||'').toUpperCase(),country=normalize(p.country);return inBox(p,SV_BOX)&&(code==='SV'||(!code&&(country==='el salvador'||hasPhrase(normalize(p.address),'el salvador'))))}
+function normalizeSaved(p){const lat=Number(p.lat),lng=Number(p.lng);if(p.lat==null||p.lng==null||p.lat===''||p.lng===''||!valid(lat,lng))return null;const department=p.department||p.dept||'',district=p.district||'',municipality=p.municipality||p.mun||'';return {name:String(p.name||'Lugar guardado'),address:p.address||[district,municipality,department].filter(Boolean).join(', '),lat,lng,department,municipality,district,country:department==='Fuera de El Salvador'?'':'El Salvador',countrycode:department==='Fuera de El Salvador'?'':'SV',source:'Lugar guardado en NEXO',local:true,approx:false}}
+const territorialRecords=window.NexoTerritory?.records||[],records=()=>territorialRecords;
+const territoryAliases={'delgado':'ciudad delgado','lourdes':'colon','san salvador y capital de la republica':'san salvador'};
+function locNorm(v){const n=normalize(v).replace(/^(departamento|municipio|distrito) de /,'');return territoryAliases[n]||n}
+const departmentNames=new Set(records().map(x=>locNorm(x.department))),districtIndex=new Map();for(const r of records()){const n=locNorm(r.district);if(!districtIndex.has(n))districtIndex.set(n,[]);districtIndex.get(n).push(r)}
+const nameIndex=[...new Set(records().flatMap(x=>[x.department,x.municipality,x.district]).map(locNorm).concat(Object.keys(territoryAliases),['apopa','soyapango','ilopango','tonacatepeque','san salvador','santa tecla']))].filter(Boolean).sort((a,b)=>b.length-a.length),names=()=>nameIndex;
+function locationSuffix(raw){let q=normalize(raw).replace(/\bel salvador\b$/,'').trim();const got=[];for(let pass=0;pass<2;pass++){const n=names().find(x=>q===x||q.endsWith(' '+x));if(!n)break;got.unshift(locNorm(n));q=q.slice(0,-n.length).trim()}return {places:[...new Set(got)],business:q}}
+function locationEvidence(row){
+ const T=window.NexoTerritory,raw=[row.department,row.municipality,row.district,row.address].filter(Boolean).map(normalize).join(' ');
+ const all=new Set();
+ for(const value of [row.department,row.municipality,row.district]){const n=locNorm(value);if(n)all.add(n)}
+ for(const name of names())if(hasPhrase(raw,name))all.add(locNorm(name));
+ const r=T?.resolve({department:row.department,municipality:row.municipality,district:row.district});
+ if(r){for(const x of [r.department,r.municipality,r.district])if(x)all.add(locNorm(x))}
+ // Si el proveedor sólo trae texto de dirección, una coincidencia con distrito y
+ // departamento permite incorporar el municipio actual sin inferir coordenadas.
+ for(const x of records()){
+  const district=locNorm(x.district),same=districtIndex.get(district)||[];if(!departmentNames.has(district)&&all.has(district)&&(all.has(locNorm(x.department))||same.length===1)){all.add(locNorm(x.department));all.add(locNorm(x.municipality))}
  }
- return ranked.sort((a,b)=>b.score-a.score).slice(0,10)
+ return all;
+}
+function wantedLocation(query,opt={}){
+ if(opt.region==='world')return {wanted:[],explicit:[],business:normalize(query)};
+ const explicit=locationSuffix(query),t=opt.territory||{};
+ const selected=[t.department,t.municipality,t.district].filter(x=>x&&x!=='Fuera de El Salvador').map(locNorm);
+ // El municipio contiene departamentos y nombres de distritos en ocasiones.
+ // Se verifica la jerarquía completa cuando el formulario la proporciona.
+ const wanted=[...new Set([...selected,...explicit.places])];
+ return {wanted,explicit:explicit.places,business:explicit.business};
+}
+function matchLocation(row,query,opt={}){
+ const {wanted}=wantedLocation(query,opt);
+ if(!wanted.length)return {matches:true,uncertain:false,matched:0,wanted};
+ const ev=locationEvidence(row),absent=wanted.filter(n=>!ev.has(n));const canonical=window.NexoTerritory?.resolve({department:row.department,municipality:row.municipality,district:row.district});if(canonical?.department){const chosen=opt.territory||{};if(chosen.district&&canonical.district&&locNorm(chosen.district)!==locNorm(canonical.district)&&!absent.includes(locNorm(chosen.district)))absent.push(locNorm(chosen.district));for(const n of wanted){if(departmentNames.has(n)&&n!==locNorm(canonical.department)&&!absent.includes(n))absent.push(n);if(canonical.municipality&&records().some(x=>locNorm(x.municipality)===n)&&n!==locNorm(canonical.municipality)&&!absent.includes(n))absent.push(n);if(!canonical.district)continue;const rec=districtIndex.get(n)||[];const departmentName=departmentNames.has(n);if(rec.length&&!departmentName&&!rec.some(x=>x.department===canonical.department&&x.municipality===canonical.municipality&&x.district===canonical.district)&&!absent.includes(n))absent.push(n)}}
+ return {matches:!absent.length,uncertain:!!absent.length,matched:wanted.length-absent.length,wanted};
+}
+function distanceOne(a,b){
+ if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,edit=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++edit>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++}return edit+(a.length-i)+(b.length-j)<=1;
+}
+function matchToken(word,hay,allowFuzzy=true,suggest=false){
+ if(hasPhrase(hay,word))return 2;if(suggest&&word.length>=3&&hay.split(' ').some(x=>x.startsWith(word)))return 1;if(!allowFuzzy||word.length<5||/^\d+$/.test(word))return 0;
+ return hay.split(' ').some(x=>x.length>=5&&distanceOne(word,x))?1:0;
+}
+function rankRows(rows,query,opt={}){
+ const {region='sv',area=null,partial=false}=opt,queryNorm=normalize(query),spec=wantedLocation(query,opt),t=tokens(spec.business||queryNorm);
+ if(!t.length)return [];
+ const ranked=[];
+ for(const row of rows){
+  if(!row||!valid(row.lat,row.lng)||!inBox(row,area)||(region==='sv'&&!isSV(row)))continue;
+  const loc=matchLocation(row,query,opt);
+  // Never substitute a place in another district. Postal or location metadata,
+  // rather than the name of the business, must support the requested region.
+  if(!loc.matches)continue;
+  const title=normalize(row.name),hay=normalize([row.name,row.address,row.department,row.municipality,row.district,row.country,row.aliases].filter(Boolean).join(' '));
+  const m=t.map(x=>matchToken(x,hay,true,opt.suggest)),nameHits=t.map(x=>matchToken(x,title,true,opt.suggest)),matched=m.filter(Boolean).length,similar=m.filter(x=>x===1).length;
+  if(!matched||matched/t.length<(partial?0.7:1))continue;
+  // Business names and names of roads must carry meaningful query terms.
+  // Address coincidence by itself does not prove that a business exists.
+  const nameMatches=nameHits.filter(Boolean).length,queryIsLocation=!spec.business&&spec.explicit.length>0;
+  const addrQuery=/\b(avenida|calle|bulevar|carretera|colonia|pasaje|residencial|urbanizacion|kilometro|km|lote)\b/.test(queryNorm);
+  if(!queryIsLocation&&!addrQuery&&!nameMatches)continue;
+  const full=matched===t.length,confirmedName=nameMatches===t.length,exact=title===queryNorm,phrase=hasPhrase(title,queryNorm),sourceKnown=row.local&&row.approx;
+  const score=(full?130:0)+(confirmedName?55:0)+(exact?70:phrase?35:0)+nameHits.reduce((a,b)=>a+b*8,0)+loc.matched*20+(row.local?5:0)-(similar*16);
+  ranked.push({...row,partial:!full||(!confirmedName&&!addrQuery&&!queryIsLocation),approx:!!row.approx||!full||similar>0,corrected:similar>0,locationConfirmed:loc.wanted.length>0,score,matchLabel:sourceKnown?'Dirección documentada · marcador aproximado':!full||(!confirmedName&&!addrQuery&&!queryIsLocation)?'Coincidencia parcial · comprueba el nombre':similar?'Posible variante ortográfica · confirma el lugar':row.approx?'Nombre y dirección coinciden · confirma el acceso':row.source==='Google Maps'?'Coincidencia de Google · verifica la dirección':'Punto registrado por NEXO'});
+ }
+ const seen=new Set();
+ return ranked.sort((a,b)=>b.score-a.score).filter(p=>{const key=normalize(p.name)+'|'+p.lat.toFixed(4)+'|'+p.lng.toFixed(4);if(seen.has(key))return false;seen.add(key);return true}).slice(0,10);
 }
 function localRows(query,options={}){return rankRows([...known,...(options.saved||[]).map(normalizeSaved).filter(Boolean)],query,{...options,partial:true})}
+function queryPlan(raw,opt={}){
+ const spec=wantedLocation(raw,opt),norm=normalize(raw).replace(/\bel salvador\b/g,'').trim(),t=opt.territory||{},world=opt.region==='world',context=world?String(opt.context||''):[t.district||t.municipality,t.department].filter(Boolean).join(', ')||String(opt.context||'');
+ const add=normalize(context).split(' ').filter(Boolean).length&&tokens(context).some(x=>!hasPhrase(norm,x))?context:'';
+ const preferred=[norm,add,world?'':'El Salvador'].filter(Boolean).join(', ');
+ const fallback=norm;
+ return [...new Set([preferred,fallback].filter(Boolean))];
+}
 function parseCoordinates(raw){
  let t=String(raw||'').trim(),m=t.match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/),approx=false;
  if(!m&&/^https?:\/\//i.test(t)){
@@ -59,20 +115,17 @@ async function request(query,opt){
  const run=async()=>{const wait=Math.max(0,1300-(Date.now()-last));if(wait)await new Promise(ok=>setTimeout(ok,wait));last=Date.now();const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);try{const res=await fetch(url,{signal:ctrl.signal,credentials:'omit',referrerPolicy:geo?'strict-origin-when-cross-origin':'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);const rows=parse(await res.json());if(cache.size>=100)cache.delete(cache.keys().next().value);cache.set(key,rows);return rows}finally{clearTimeout(timer)}};
  const pending=queue.then(run,run);queue=pending.catch(()=>{});return pending;
 }
+
 async function search(raw,opt={}){
- const query=String(raw||'').trim(),region=opt.region||'sv';
- const direct=parseCoordinates(query);if(direct)return {rows:[direct],direct:true};
+ const query=String(raw||'').trim(),direct=parseCoordinates(query);
+ if(direct)return {rows:[direct],direct:true};
  if(/^https?:\/\//i.test(query))return {rows:[],link:true};
- const local=localRows(query,opt),norm=normalize(query);
- // A verified local name is usable without accessing a public geocoder.
- if(local.some(p=>!p.partial&&(normalize(p.name)===norm||p.score>=125)))return {rows:local,localOnly:true};
- const ctx=String(opt.context||'').trim(),country=region==='sv'?'El Salvador':'',clean=norm.replace(/\bel salvador\b/g,'').trim();
- const placeQuery=ctx&&tokens(ctx).some(t=>!hasPhrase(clean,t))&&localityRequirements(clean).length===0?clean+', '+ctx:clean;
- const variants=[placeQuery+(country?', '+country:''),clean+(country?', '+country:''),clean].filter((x,i,a)=>x&&a.indexOf(x)===i);
+ const local=localRows(query,opt);
+ const spec=wantedLocation(query,opt);if(spec.business&&spec.wanted.length&&local.some(p=>!p.partial&&!p.corrected&&(normalize(p.name)===normalize(query)||p.score>=180)))return {rows:local,localOnly:true};
  let found=[],failed=false;
- for(const q of variants.slice(0,2)){try{found=found.concat(await request(q,opt))}catch{failed=true;break}if(rankRows(found,query,opt).length)break}
- const together=rankRows([...local,...found],query,{...opt,partial:true});
+ for(const q of queryPlan(query,opt).slice(0,2)){try{found=found.concat(await request(q,opt))}catch{failed=true;break}if(rankRows(found,query,opt).some(p=>!p.partial))break}
+ const together=rankRows([...known,...(opt.saved||[]).map(normalizeSaved).filter(Boolean),...found],query,{...opt,partial:true});
  return {rows:together,failed,localOnly:!found.length};
 }
-return Object.freeze({normalize,localRows,rankRows,parseCoordinates,search});
+return Object.freeze({normalize,localRows,rankRows,parseCoordinates,search,matchLocation,queryPlan,wantedLocation});
 })();
